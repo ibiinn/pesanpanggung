@@ -1,0 +1,7 @@
+.env
+.zip
+.DS_Store
+.claude/
+agent/
+.freebuff/
+skills-lock.json

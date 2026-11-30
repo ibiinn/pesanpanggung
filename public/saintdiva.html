@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Saintdiva · PesanPanggung</title>
+
+    <style>
+        /* ===================== TEMA AWAL: CHAT GELAP + AKSEN EMAS ===================== */
+        :root {
+            --gold: #d4af37;
+            --gold-soft: rgba(212, 175, 55, 0.72);
+            --gold-dim: rgba(212, 175, 55, 0.3);
+            --text: #e9edef;
+            --muted: #9aa0a6;
+            --bubble: #202c33;
+            --line: rgba(255, 255, 255, 0.08);
+            --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif;
+            --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+        }
+
+        /* Panggung dipakai sebagai Browser Source OBS. Ukuran dasar ikut
+           resolusi sumber supaya tajam tanpa perlu di-scale di OBS. */
+        html {
+            font-size: clamp(16px, 1.55vh + 0.25vw, 48px);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+            width: 100%;
+            max-width: 100%;
+            overflow: hidden;
+            overflow-x: hidden;
+            overscroll-behavior: none;
+            touch-action: pan-y pinch-zoom;
+        }
+
+        body {
+            position: fixed;
+            inset: 0;
+            background: transparent;
+            color: var(--text);
+            font-family: var(--sans);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            height: 100dvh;
+            margin: 0;
+            padding: 1.25rem;
+            overflow: hidden;
+            -webkit-text-size-adjust: 100%;
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        /* ===================== SCREEN CONTAINER ===================== */
+        .screen-container {
+            z-index: 1;
+            width: 43.75rem;
+            max-width: 100%;
+            min-width: 0;
+            height: 100%;
+            max-height: 61.25rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 1rem 1.25rem 1.25rem;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .screen-container > #message-container {
+            min-height: 0;
+            z-index: 1;
+        }
+
+        /* ===================== CHAT BOX ===================== */
+        #message-container {
+            width: 100%;
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column-reverse;
+            gap: 0.25rem;
+            padding: 0.5rem 0.25rem;
+            background: transparent;
+            overflow-x: hidden;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            touch-action: pan-y pinch-zoom;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        #message-container::-webkit-scrollbar {
+            width: 0.25rem;
+        }
+
+        #message-container::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        #message-container::-webkit-scrollbar-thumb {
+            background: rgba(212, 175, 55, 0.35);
+            border-radius: 999px;
+        }
+
+        /* ===================== MESSAGE BUBBLES ===================== */
+        .msg-card {
+            display: flex;
+            gap: 0.75rem;
+            max-width: 92%;
+            align-self: flex-start;
+            align-items: flex-end;
+            animation: wa-in 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .msg-card.msg-admin {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+
+        @keyframes wa-in {
+            0% { opacity: 0; transform: translateY(10px) scale(0.98); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* Avatar */
+        .msg-avatar-wrap {
+            width: 2.75rem;
+            height: 2.75rem;
+            flex-shrink: 0;
+            display: flex;
+            align-items: flex-end;
+            overflow: hidden;
+            border-radius: 50%;
+            border: 1px solid var(--gold-dim);
+            background: #12181c;
+        }
+
+        .msg-avatar {
+            width: 2.75rem;
+            height: 2.75rem;
+            flex-shrink: 0;
+            object-fit: cover;
+            object-position: center 25%;
+            transform: scale(1.35);
+        }
+
+        .msg-body {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            flex: 1;
+        }
+
+        /* Nama pengirim: teks terang di atas video, bukan stiker kertas. */
+        .msg-user {
+            display: inline-block;
+            align-self: flex-start;
+            margin-bottom: 0.2rem;
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            line-height: 1.3;
+        }
+
+        .msg-user.hidden {
+            display: none;
+        }
+
+        .msg-admin .msg-user {
+            align-self: flex-end;
+        }
+
+        /* Bubble masuk: gelap ala WhatsApp, sudut ekor di kiri bawah. */
+        .msg-bubble {
+            padding: 0.75rem 1rem 0.55rem;
+            border-radius: 0.75rem 0.75rem 0.75rem 0.2rem;
+            background: rgba(32, 44, 51, 0.94);
+            border: 1px solid var(--line);
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            min-height: 2rem;
+        }
+
+        /* Bubble admin: emas, sudut ekor di kanan bawah. */
+        .msg-admin .msg-bubble {
+            background: linear-gradient(135deg, #d4af37, #eed892 72%);
+            border-color: rgba(212, 175, 55, 0.55);
+            border-radius: 0.75rem 0.75rem 0.2rem 0.75rem;
+        }
+
+        .msg-card.grouped-above .msg-bubble {
+            border-top-left-radius: 0.75rem;
+            border-top-right-radius: 0.75rem;
+        }
+
+        .msg-card.grouped-below .msg-bubble {
+            border-bottom-left-radius: 0.55rem;
+            border-bottom-right-radius: 0.55rem;
+        }
+
+        .msg-card.grouped-above.grouped-below .msg-bubble {
+            border-radius: 0.75rem;
+        }
+
+        /* Penanda request lagu */
+        .msg-tag {
+            display: inline-block;
+            margin-bottom: 0.4rem;
+            padding: 0.1rem 0.45rem;
+            border-radius: 0.2rem;
+            background: rgba(212, 175, 55, 0.16);
+            border: 1px solid var(--gold-dim);
+            color: #f2dfa4;
+            font-family: var(--mono);
+            font-size: 0.62rem;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+
+        .msg-tag-test {
+            background: rgba(148, 163, 184, 0.16);
+            border-color: rgba(148, 163, 184, 0.32);
+            color: #cbd5e1;
+        }
+
+        /* Request berbayar dibuat lebih menonjol, tetap dalam palet emas. */
+        .msg-card.msg-request,
+        .msg-card.msg-test {
+            max-width: 96%;
+            margin: 0.9rem 0 0.5rem;
+        }
+
+        .msg-card.msg-request .msg-bubble,
+        .msg-card.msg-test .msg-bubble {
+            position: relative;
+            padding: 1.35rem 1.25rem 0.9rem;
+            border-radius: 0.75rem;
+            overflow: hidden;
+        }
+
+        .msg-card.msg-request .msg-bubble {
+            background: linear-gradient(160deg, rgba(32, 44, 51, 0.97), rgba(11, 11, 13, 0.97));
+            border: 1px solid rgba(212, 175, 55, 0.4);
+        }
+
+        .msg-card.msg-request .msg-bubble::before,
+        .msg-card.msg-test .msg-bubble::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 0.22rem;
+            background: linear-gradient(90deg, var(--gold), #f3e3a8);
+        }
+
+        .msg-card.msg-request .msg-tag {
+            margin-bottom: 0.75rem;
+            background: var(--gold);
+            border-color: var(--gold);
+            color: #14110f;
+        }
+
+        .msg-request-title {
+            font-size: clamp(1.3rem, 1.05rem + 1.1vw, 1.85rem);
+            font-weight: 800;
+            line-height: 1.15;
+            color: #f3e3a8;
+            overflow-wrap: break-word;
+        }
+
+        .msg-request-note {
+            margin-top: 0.75rem;
+            padding-top: 0.65rem;
+            border-top: 1px dashed rgba(212, 175, 55, 0.32);
+            font-family: var(--mono);
+            font-size: clamp(0.82rem, 0.78rem + 0.2vw, 0.95rem);
+            line-height: 1.5;
+            color: rgba(233, 237, 239, 0.72);
+            overflow-wrap: break-word;
+        }
+
+        /* Tes alert tetap netral, tidak menyamar sebagai request berbayar. */
+        .msg-card.msg-test .msg-bubble {
+            background: rgba(32, 44, 51, 0.94);
+            border: 1px dashed rgba(148, 163, 184, 0.4);
+        }
+
+        .msg-card.msg-test .msg-bubble::before {
+            background: repeating-linear-gradient(90deg, #94a3b8 0 0.6rem, rgba(148, 163, 184, 0.25) 0.6rem 1.2rem);
+        }
+
+        .msg-card.msg-test .msg-request-title {
+            color: var(--text);
+        }
+
+        .msg-card.msg-test .msg-request-note {
+            border-top-color: rgba(148, 163, 184, 0.25);
+            color: rgba(233, 237, 239, 0.66);
+        }
+
+        @keyframes request-in {
+            0% { opacity: 0; transform: translateY(12px) scale(0.98); }
+            60% { transform: translateY(-2px) scale(1.005); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* Message text */
+        .msg-text {
+            font-size: clamp(1rem, 0.92rem + 0.55vw, 1.3rem);
+            line-height: 1.45;
+            color: var(--text);
+            font-weight: 500;
+            white-space: pre-wrap;
+        }
+
+        .msg-admin .msg-text {
+            color: #14110f;
+            font-weight: 600;
+        }
+
+        /* Timestamp + status row */
+        .msg-footer {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 0.35rem;
+            margin-top: 0.3rem;
+            min-height: 1rem;
+        }
+
+        .msg-time {
+            font-family: var(--mono);
+            font-size: 0.68rem;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: rgba(154, 160, 166, 0.85);
+            flex-shrink: 0;
+        }
+
+        .msg-admin .msg-time {
+            color: rgba(20, 17, 15, 0.62);
+        }
+
+        .msg-check {
+            font-family: var(--mono);
+            font-size: 0.7rem;
+            color: var(--gold);
+            flex-shrink: 0;
+            letter-spacing: -1px;
+        }
+
+        .msg-admin .msg-check {
+            color: #3f2f05;
+        }
+
+        /* Group spacing */
+        .msg-card.group-start {
+            margin-top: 0.55rem;
+        }
+
+        .msg-card.admin-spacer {
+            margin-top: 1rem;
+        }
+
+        .empty {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            align-self: center;
+            width: min(100%, 26.25rem);
+            padding: 2.25rem 1.35rem;
+            text-align: center;
+            color: var(--muted);
+            background: rgba(11, 11, 13, 0.72);
+            border: 1px dashed var(--gold-dim);
+            border-radius: 0.75rem;
+            font-family: var(--mono);
+            font-size: 0.86rem;
+        }
+
+        .empty strong {
+            font-family: var(--sans);
+            font-size: 1.15rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--gold);
+        }
+
+        .empty span {
+            font-size: 0.8rem;
+            color: var(--muted);
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+            50% {
+                transform: scale(1.3);
+                opacity: 0.7;
+            }
+        }
+
+        /* ===================== TOP BAR ===================== */
+        .screen-topbar {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+            margin-bottom: 0.5rem;
+            padding: 0 0.25rem;
+        }
+
+        .screen-topbar .live-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.2rem 0.55rem;
+            background: rgba(11, 11, 13, 0.8);
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            color: var(--text);
+            font-family: var(--mono);
+            font-size: 0.66rem;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+        }
+
+        .screen-topbar .live-dot {
+            width: 0.4rem;
+            height: 0.4rem;
+            background: #ff2d2d;
+            border-radius: 50%;
+            animation: pulse-dot 1.5s ease-in-out infinite;
+        }
+
+        .stage-mark {
+            color: var(--gold);
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 0.32em;
+            text-transform: uppercase;
+        }
+
+        .screen-topbar .conn-status {
+            color: var(--muted);
+            font-family: var(--mono);
+            font-size: 0.62rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        /* Status koneksi nyata: warna titik mengikuti state socket. */
+        body[data-conn="connecting"] .live-dot {
+            background: var(--gold);
+        }
+
+        body[data-conn="offline"] .live-dot {
+            background: #6b7280;
+            animation: none;
+        }
+
+        body[data-conn="offline"] .live-indicator {
+            color: #f3c9c9;
+            border-color: rgba(255, 45, 45, 0.28);
+        }
+
+        .conn-banner {
+            width: 100%;
+            flex-shrink: 0;
+            margin-bottom: 0.5rem;
+            padding: 0.5rem 0.75rem;
+            border-radius: 0.5rem;
+            border: 1px solid rgba(255, 77, 77, 0.35);
+            background: rgba(46, 8, 8, 0.82);
+            color: #ffc9c9;
+            font-family: var(--mono);
+            font-size: 0.7rem;
+            line-height: 1.5;
+        }
+
+        .conn-banner[hidden] {
+            display: none;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .msg-card,
+            .live-dot {
+                animation: none !important;
+            }
+        }
+
+        /* ===================== MOBILE ===================== */
+        @media (max-width: 720px) {
+            body {
+                padding: 0.625rem;
+            }
+
+            .screen-container {
+                height: 100%;
+                max-height: none;
+                padding: 0.625rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom));
+            }
+
+            .screen-topbar {
+                margin-bottom: 0.25rem;
+            }
+
+            #message-container {
+                gap: 0.125rem;
+                padding: 0.25rem 0.125rem;
+            }
+
+            .msg-card {
+                max-width: 94%;
+                gap: 0.6rem;
+            }
+
+            .msg-avatar-wrap,
+            .msg-avatar {
+                width: 2.25rem;
+                height: 2.25rem;
+            }
+
+            .msg-user {
+                font-size: 0.82rem;
+                margin-bottom: 0.15rem;
+            }
+
+            .msg-bubble {
+                padding: 0.6rem 0.8rem 0.45rem;
+            }
+
+            .msg-card.msg-request,
+            .msg-card.msg-test {
+                margin: 0.6rem 0 0.35rem;
+            }
+
+            .msg-card.msg-request .msg-bubble,
+            .msg-card.msg-test .msg-bubble {
+                padding: 1rem 1rem 0.8rem;
+            }
+
+            .stage-mark {
+                display: none;
+            }
+
+            .msg-request-title {
+                font-size: 1.2rem;
+            }
+
+            .msg-request-note {
+                font-size: 0.78rem;
+                margin-top: 0.55rem;
+                padding-top: 0.5rem;
+            }
+
+            .msg-footer {
+                margin-top: 0.2rem;
+                min-height: 0.85rem;
+            }
+
+            .msg-card.group-start {
+                margin-top: 0.35rem;
+            }
+
+            .msg-card.admin-spacer {
+                margin-top: 0.7rem;
+            }
+
+            .empty {
+                padding: 2rem 1rem;
+                font-size: 0.95rem;
+            }
+        }
+    </style>
+</head>
+
+<body data-conn="connecting">
+    <main class="screen-container">
+        <h1 class="sr-only">Pesan panggung Saintdiva</h1>
+
+        <!-- Top bar -->
+        <header class="screen-topbar">
+            <div class="live-indicator">
+                <span class="live-dot" aria-hidden="true"></span>
+                <span id="conn-label">MENYAMBUNG</span>
+            </div>
+            <span class="stage-mark" aria-hidden="true">Saintdiva</span>
+            <span class="conn-status" id="conn-status">Menghubungkan...</span>
+        </header>
+
+        <p class="conn-banner" id="conn-banner" role="status" hidden>
+            Koneksi ke server terputus. Halaman akan menyambung ulang otomatis.
+        </p>
+
+        <div id="message-container" role="log" aria-live="polite" aria-label="Pesan penonton">
+            <div class="empty">
+                <strong>Menunggu pesan</strong>
+                <span>Pesan penonton akan muncul di sini.</span>
+            </div>
+        </div>
+    </main>
+
+   <script src="/socket.io/socket.io.js"></script>
+
+    <script>
+        const socket = io();
+        const container = document.getElementById('message-container');
+        const connLabel = document.getElementById('conn-label');
+        const connStatus = document.getElementById('conn-status');
+        const connBanner = document.getElementById('conn-banner');
+
+        let lastMessageCount = 0;
+        let hasConnected = false;
+
+        // Status koneksi yang sebenarnya, bukan label statis.
+        function setConnection(state) {
+            document.body.dataset.conn = state;
+
+            if (state === 'online') {
+                connLabel.textContent = 'LIVE';
+                connStatus.textContent = 'Terhubung';
+                connBanner.hidden = true;
+                return;
+            }
+
+            if (state === 'connecting') {
+                connLabel.textContent = 'MENYAMBUNG';
+                connStatus.textContent = hasConnected ? 'Menyambung ulang...' : 'Menghubungkan...';
+            } else {
+                connLabel.textContent = 'OFFLINE';
+                connStatus.textContent = 'Tidak terhubung';
+            }
+
+            connBanner.hidden = !hasConnected;
+        }
+
+        socket.on('connect', () => {
+            hasConnected = true;
+            setConnection('online');
+        });
+
+        socket.on('disconnect', () => setConnection('connecting'));
+        socket.on('connect_error', () => setConnection('offline'));
+
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[char]));
+        }
+
+        // =====================
+        // WHATSAPP NAME COLORS
+        // =====================
+        // Warna nama terang supaya tetap terbaca di atas video/stream gelap.
+        const NAME_COLORS = [
+            '#5fa8d3', '#e5554f', '#68a048', '#d4974a',
+            '#a889b5', '#e05d8b', '#62b0c2', '#e8a838'
+        ];
+
+        function getNameColor(name) {
+            let hash = 5381;
+            for (let i = 0; i < name.length; i++) {
+                hash = ((hash << 5) + hash) + name.charCodeAt(i);
+            }
+            return NAME_COLORS[Math.abs(hash) % NAME_COLORS.length];
+        }
+
+        function getMinionIndex(name) {
+            let hash = 5381;
+            for (let i = 0; i < name.length; i++) {
+                hash = ((hash << 5) + hash) + name.charCodeAt(i);
+            }
+            return (Math.abs(hash) % 16) + 1;
+        }
+
+        // =====================
+        // RENDER — WhatsApp Group Style
+        // =====================
+        function render(msgs) {
+            container.innerHTML = '';
+
+            if (!msgs || msgs.length === 0) {
+                container.innerHTML = `
+                    <div class="empty">
+                        <strong>Belum ada pesan</strong>
+                        <span>Pesan dari penonton akan muncul di sini.</span>
+                    </div>`;
+                lastMessageCount = 0;
+                return;
+            }
+
+            const reversed = msgs.slice().reverse();
+            const isNewMessageArrived = msgs.length > lastMessageCount;
+            lastMessageCount = msgs.length;
+
+            reversed.forEach((msg, i) => {
+                const isAdmin = msg.username === 'ADMIN';
+
+                // ---- Determine grouping ----
+                const newerMsg = reversed[i - 1]; // below in display (newer)
+                const olderMsg = reversed[i + 1]; // above in display (older)
+
+                const isSpecial = msg.type === 'request' || msg.type === 'test';
+                const newerSpecial = newerMsg && (newerMsg.type === 'request' || newerMsg.type === 'test');
+                const olderSpecial = olderMsg && (olderMsg.type === 'request' || olderMsg.type === 'test');
+
+                const isSameAsNewer = !isSpecial && !newerSpecial && newerMsg && newerMsg.username === msg.username;
+                const isSameAsOlder = !isSpecial && !olderSpecial && olderMsg && olderMsg.username === msg.username;
+
+                const isFirstInGroup = !isSameAsNewer;  // bottom-most of group (newest)
+                const isLastInGroup = !isSameAsOlder;    // top-most of group (oldest)
+
+                // ---- Build elements ----
+                const div = document.createElement('div');
+                div.className = 'msg-card';
+
+                if (isAdmin) {
+                    div.classList.add('msg-admin');
+                }
+
+                if (msg.type === 'request') {
+                    div.classList.add('msg-request');
+                } else if (msg.type === 'test') {
+                    div.classList.add('msg-test');
+                }
+
+                // Grouped styling
+                if (!isFirstInGroup) div.classList.add('grouped-above');
+                if (!isLastInGroup) div.classList.add('grouped-below');
+
+                // Spacing between groups — extra spacing if admin <-> user switch
+                if (isFirstInGroup && i > 0) {
+                    const isPrevAdmin = newerMsg && newerMsg.username === 'ADMIN';
+                    const switchingToOrFromAdmin = isAdmin !== isPrevAdmin;
+                    if (switchingToOrFromAdmin && isPrevAdmin !== undefined) {
+                        div.classList.add('admin-spacer');
+                    } else {
+                        div.classList.add('group-start');
+                    }
+                }
+
+                // New message animation
+                if (isNewMessageArrived && i === 0) {
+                    div.style.animation = msg.type === 'request'
+                        ? 'request-in 0.7s cubic-bezier(0.22, 1, 0.36, 1)'
+                        : 'wa-in 0.3s cubic-bezier(0.22, 1, 0.36, 1)';
+                }
+
+                const nameColor = isAdmin
+                    ? '#f7dfa0'
+                    : (msg.type === 'request' ? '#e9cf7c' : getNameColor(msg.username));
+
+                div.innerHTML = `
+                    ${!isAdmin ? `
+                    <div class="msg-avatar-wrap">
+                        <img class="msg-avatar"
+                             src="avatars/minion${getMinionIndex(msg.username)}.png"
+                             width="52" height="52"
+                             alt="" loading="lazy" />
+                    </div>` : ''}
+                    <div class="msg-body">
+                        <span class="msg-user" style="color:${nameColor}">
+                            ${escapeHtml(msg.username)}
+                        </span>
+                        <div class="msg-bubble">
+                            ${msg.type === 'request' ? '<span class="msg-tag">REQUEST LAGU</span>' : (msg.type === 'test' ? '<span class="msg-tag msg-tag-test">TES ALERT</span>' : '')}
+                            ${(msg.type === 'request' || msg.type === 'test')
+                                ? `<div class="msg-request-title">${escapeHtml(msg.song || msg.text)}</div>
+                                   ${msg.note ? `<div class="msg-request-note">${escapeHtml(msg.note)}</div>` : ''}`
+                                : `<div class="msg-text">${escapeHtml(msg.text)}</div>`}
+                            <div class="msg-footer">
+                                ${isAdmin ? '<span class="msg-check">✓✓</span>' : ''}
+                                <span class="msg-time">${escapeHtml(msg.time)} WIB</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                // Hide name if grouped (not first in group)
+                if (!isFirstInGroup) {
+                    const nameEl = div.querySelector('.msg-user');
+                    nameEl.classList.add('hidden');
+                }
+
+                container.appendChild(div);
+            });
+
+        }
+
+        socket.on('init_messages', (msgs) => {
+            lastMessageCount = msgs.length;
+            render(msgs);
+        });
+
+        socket.on('update_messages', render);
+
+        // Panggung sering dibiarkan terbuka berhari-hari. Kalau server punya
+        // versi baru, muat ulang supaya gaya kartu alert tidak tertinggal versi lama.
+        let loadedVersion = null;
+
+        async function checkAppVersion() {
+            try {
+                const res = await fetch('/api/app-version', { cache: 'no-store' });
+                const data = await res.json();
+
+                if (!loadedVersion) {
+                    loadedVersion = data.version;
+                } else if (data.version !== loadedVersion) {
+                    location.reload();
+                }
+            } catch (err) {
+                // Server sedang restart, biarkan socket mencoba menyambung ulang.
+            }
+        }
+
+        checkAppVersion();
+        setInterval(checkAppVersion, 60000);
+    </script>
+</body>
+</html>

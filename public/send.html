@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kirim Pesan</title>
+    <style>
+        :root {
+            --ink: #fff5f6;
+            --muted: rgba(255, 214, 220, 0.74);
+            --rose: #ff8a9c;
+            --line: rgba(255, 255, 255, 0.13);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+            color: var(--ink);
+            background: #1b0508 url("/bg.png") center / cover no-repeat;
+            position: relative;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            background:
+                radial-gradient(120% 85% at 50% -10%, rgba(225, 29, 72, 0.38), transparent 62%),
+                linear-gradient(180deg, rgba(14, 3, 6, 0.8), rgba(28, 4, 9, 0.94));
+        }
+
+        .main-content {
+            flex: 1;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 34px 16px;
+        }
+
+        form {
+            width: 100%;
+            max-width: 420px;
+        }
+
+        .card {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            padding: 28px 24px 24px;
+            border-radius: 26px;
+            background: linear-gradient(160deg, rgba(72, 12, 22, 0.8), rgba(26, 5, 10, 0.88));
+            border: 1px solid var(--line);
+            box-shadow: 0 34px 70px -28px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+        }
+
+        .eyebrow {
+            margin: 0;
+            font-size: 0.68rem;
+            letter-spacing: 0.24em;
+            text-transform: uppercase;
+            text-align: center;
+            color: var(--rose);
+        }
+
+        h2 {
+            margin: 0;
+            font-size: clamp(1.9rem, 7vw, 2.35rem);
+            line-height: 1.1;
+            letter-spacing: -0.02em;
+            text-align: center;
+            background: linear-gradient(180deg, #ffffff, #ffc3cc);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .sub {
+            margin: -6px 0 2px;
+            text-align: center;
+            font-size: 0.92rem;
+            color: var(--muted);
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .field label {
+            font-size: 0.74rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 14px 16px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: var(--ink);
+            font: inherit;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+        }
+
+        input::placeholder, textarea::placeholder {
+            color: rgba(255, 214, 220, 0.42);
+        }
+
+        input:focus, textarea:focus {
+            border-color: rgba(255, 138, 156, 0.8);
+            background: rgba(255, 255, 255, 0.09);
+            box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.18);
+        }
+
+        textarea {
+            min-height: 118px;
+            resize: vertical;
+            line-height: 1.5;
+        }
+
+        .hint {
+            font-size: 0.75rem;
+            color: rgba(255, 214, 220, 0.5);
+        }
+
+        .wrap {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 14px;
+            border-radius: 16px;
+            background: rgba(0, 0, 0, 0.26);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .wrap p {
+            margin: 0;
+            font-size: 0.82rem;
+            line-height: 1.5;
+            text-align: left;
+            color: var(--muted);
+        }
+
+        .cb {
+            flex: 0 0 auto;
+            display: flex;
+            align-items: center;
+        }
+
+        .cb input {
+            display: none;
+        }
+
+        .checkmark {
+            width: 24px;
+            height: 24px;
+            flex: 0 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            border: 1.5px solid rgba(255, 214, 220, 0.45);
+            background: rgba(255, 255, 255, 0.04);
+            cursor: pointer;
+            transition: background 0.18s ease, border-color 0.18s ease;
+        }
+
+        .cb input:checked + .checkmark {
+            background: linear-gradient(160deg, #34d399, #15803d);
+            border-color: transparent;
+        }
+
+        .cb input:checked + .checkmark::after {
+            content: "✓";
+            color: #ffffff;
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+
+        button {
+            margin-top: 2px;
+            padding: 15px 18px;
+            border: none;
+            border-radius: 14px;
+            font: inherit;
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: 0.01em;
+            color: #ffffff;
+            cursor: pointer;
+            background: linear-gradient(135deg, #f43f5e, #b9061c);
+            box-shadow: 0 18px 34px -18px rgba(244, 63, 94, 0.95);
+            transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        button:hover {
+            filter: brightness(1.07);
+            transform: translateY(-1px);
+        }
+
+        button:active {
+            transform: scale(0.985);
+        }
+
+        button:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        a.support {
+            display: block;
+            padding: 13px 16px;
+            text-align: center;
+            text-decoration: none;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #ffd9e0;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 214, 220, 0.26);
+            background: rgba(255, 255, 255, 0.03);
+            transition: background 0.18s ease, border-color 0.18s ease;
+        }
+
+        a.support:hover {
+            background: rgba(255, 107, 129, 0.15);
+            border-color: rgba(255, 176, 190, 0.62);
+        }
+
+        a.back-home {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 44px;
+            padding: 11px 16px;
+            border-radius: 12px;
+            text-align: center;
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: rgba(255, 214, 220, 0.82);
+            transition: color 0.18s ease, background 0.18s ease;
+        }
+
+        a.back-home:hover {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        a:focus-visible {
+            outline: 2px solid #ffd1d9;
+            outline-offset: 3px;
+        }
+
+        .footer {
+            width: 100%;
+            text-align: center;
+            padding: 15px 10px;
+            font-size: 0.85rem;
+            color: rgb(255, 207, 207);
+            background: rgba(0,0,0,0.4);
+            backdrop-filter: blur(4px);
+        }
+
+        .footer .fbrand {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .footer .fbrand a {
+            background: none;
+            padding: 0;
+            border-radius: 0;
+            color: #ffb3b3;
+            font-weight: 600;
+            font-size: 0.9rem;
+            text-decoration: underline;
+        }
+
+        .footer .fbrand a:hover {
+            color: #fff;
+        }
+
+        .footer .fbrand .sep {
+            color: rgba(255,255,255,0.2);
+        }
+
+        @media (max-width: 420px) {
+            .main-content { padding: 22px 12px; }
+            .card { padding: 22px 18px 20px; border-radius: 22px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-content">
+        <form id="f">
+            <div class="card">
+                <p class="eyebrow">PesanPanggung · Saintdiva</p>
+                <h2>Kirim Pesan</h2>
+                <p class="sub">Pesanmu tampil langsung di layar panggung.</p>
+
+                <div class="field">
+                    <label for="u">Username</label>
+                    <input id="u" type="text" placeholder="Username (max 10 char)" maxlength="10" required>
+                </div>
+
+                <div class="field">
+                    <label for="i">Pesan</label>
+                    <textarea id="i" placeholder="Ketik pesanmu..." required maxlength=""></textarea>
+                    <span class="hint">Maksimal 20 kata, tanpa kata kasar.</span>
+                </div>
+
+                <div class="wrap">
+                    <label class="cb">
+                        <input type="checkbox" id="agree">
+                        <span class="checkmark"></span>
+                    </label>
+                    <p>Saya bertanggung jawab atas chat yang saya tampilkan di layar dan bersedia untuk tidak menggunakan kata-kata yang tidak pantas.</p>
+                </div>
+
+                <button type="submit">kirim sekarang</button>
+
+                <a class="support" href="/saintdiva/request">Request/Support</a>
+
+                <a class="back-home" href="/">Kembali ke beranda</a>
+            </div>
+        </form>
+    </div>
+
+    <footer class="footer">
+        <div class="fbrand">
+            <span>follow instagram kami</span>
+            <a href="https://instagram.com/hai.space" target="_blank" rel="noopener">@hai.space</a>
+            <span class="sep">|</span>
+            <a href="https://instagram.com/saintdivamusic" target="_blank" rel="noopener">@saintdivamusic</a>
+        </div>
+        <div class="fbrand" style="margin-top: 6px;">
+            <span style="font-size:0.75rem; opacity:0.7;">website dibuat oleh</span>
+            <a href="https://instagram.com/ibiinn_" target="_blank" rel="noopener" style="font-size:0.75rem; opacity:0.7;">@ibiinn_</a>
+        </div>
+    </footer>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        const form = document.getElementById('f');
+        const inputUser = document.getElementById('u');
+        const inputMsg = document.getElementById('i');
+        const agree = document.getElementById('agree');
+        const btn = document.querySelector("button[type='submit']");
+
+        socket.on('connect', () => {
+            console.log('Socket.io send connected:', socket.id);
+        });
+
+        socket.on('disconnect', (reason) => {
+            console.warn('Socket.io send disconnected:', reason);
+            alert('Koneksi terputus. Reload halaman sebelum mengirim pesan.');
+        });
+
+        socket.on('connect_error', (error) => {
+            console.error('Socket.io send connect error:', error);
+            alert('Tidak dapat terhubung ke server. Pastikan server berjalan.');
+        });
+        const savedUsername = localStorage.getItem("locked_username");
+        const user = inputUser.value.trim();
+        const bannedWords = ["anjing", "babi", "kontol", "memek", "ngentot", "tai"];
+        const MAX_WORDS = 20;
+        
+        function containsBadWord(text) {
+            const lower = text.toLowerCase();
+            return bannedWords.some(word => lower.includes(word));
+        }
+
+        function countWords(text) {
+            return text.trim().split(/\s+/).length;
+        }
+
+        if (savedUsername) {
+            inputUser.value = savedUsername;
+            inputUser.readOnly = true;      // kunci input
+            inputUser.style.opacity = "0.7";
+            inputUser.style.cursor = "not-allowed";
+        }
+
+        // Load username terakhir biar gak ngetik ulang terus
+        if(localStorage.getItem('my_username')) {
+            inputUser.value = localStorage.getItem('my_username');
+        }
+
+        form.addEventListener('submit', e => {
+            e.preventDefault();
+            const user = inputUser.value.trim();
+            const text = inputMsg.value.trim();
+
+            if (!agree.checked) {
+                e.preventDefault();
+                alert("Centang checkbox dulu sebelum kirim pesan!");
+                return;
+            }
+
+            if (!user || !text) return; 
+
+            if (!localStorage.getItem("locked_username") && user) {
+                localStorage.setItem("locked_username", user);
+                inputUser.readOnly = true;
+                inputUser.style.opacity = "0.7";
+                inputUser.style.cursor = "not-allowed";
+            }
+
+            if (countWords(text) > MAX_WORDS) {
+                alert(`Pesan maksimal ${MAX_WORDS} kata!`);
+                return;
+            }
+
+            if (containsBadWord(text)) {
+                alert("Pesan mengandung kata tidak pantas!");
+                return;
+            }
+
+            socket.emit('new_message', { 
+                    username: user, 
+                    text,
+                    deviceId,
+                    agree: true
+            });
+         });
+        
+        socket.on("send_success", () => {
+            inputMsg.value = "";   // pesan kehapus
+            inputMsg.focus();     // cursor balik ke input
+        });
+        socket.on("username_taken", () => {
+            alert("Username sudah dipakai user lain, ganti ya!");
+        });
+
+        let deviceId = localStorage.getItem("device_id");
+        if (!deviceId) {
+            deviceId = crypto.randomUUID(); // browser modern
+            localStorage.setItem("device_id", deviceId);
+        }
+
+        socket.on("username_locked", () => {
+            alert("Usernamenya gaboleh diganti yaa kak :)");
+        });
+
+        socket.on("send_success", () => {
+            alert("Terkirim!");
+        });
+
+        socket.on("must_check_agree", () => {
+            alert("Centang checkbox dulu sebelum kirim pesan!");
+        });
+
+        socket.on("max_word_exceeded", () => {
+            alert("Pesan terlalu panjang! Maksimal 20 kata.");
+        });
+
+        socket.on("bad_word", () => {
+            alert("Pesan mengandung kata yang tidak pantas!");
+        });
+
+        socket.on("user_banned", () => {
+            alert("Username kamu telah di-ban oleh admin. Hubungi admin jika ada pertanyaan.");
+            inputUser.disabled = true;
+            inputMsg.disabled = true;
+            btn.disabled = true;
+        });
+
+    </script>
+</body>
+</html>

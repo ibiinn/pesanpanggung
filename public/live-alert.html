@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Live Alert</title>
+    <style>
+        /* Palet yang sama dengan panggung: kertas, tinta, dan tiga warna sablon. */
+        :root {
+            --paper: #f6f1e3;
+            --paper-2: #eae2cf;
+            --ink: #14110f;
+            --acid: #d9ff3f;
+            --hot: #ff3d7f;
+            --cyan: #3ad4e4;
+            --display: 'Helvetica Neue', 'Arial Narrow', Impact, Haettenschweiler, sans-serif;
+            --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: var(--display);
+            background: transparent;
+            color: var(--ink);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .alert-card {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) translateY(30px);
+            width: min(430px, calc(100% - 36px));
+            background: var(--paper);
+            border: 2px solid var(--ink);
+            border-radius: 3px;
+            padding: 26px 22px 16px;
+            box-shadow: 9px 10px 0 rgba(20, 17, 15, 0.45);
+            opacity: 0;
+            transition: opacity 0.26s ease, transform 0.26s ease, box-shadow 0.26s ease;
+            overflow: hidden;
+            z-index: 1000;
+        }
+
+        /* Strip tiga warna di kepala poster. */
+        .alert-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 6px;
+            background: repeating-linear-gradient(90deg, var(--hot) 0 18px, var(--acid) 18px 36px, var(--cyan) 36px 54px);
+        }
+
+        /* Bingkai putus-putus seperti tiket. */
+        .alert-card::after {
+            content: "";
+            position: absolute;
+            inset: 13px;
+            border: 1px dashed rgba(20, 17, 15, 0.22);
+            border-radius: 2px;
+            pointer-events: none;
+        }
+
+        .alert-card.visible {
+            opacity: 1;
+            transform: translate(-50%, -50%) translateY(0);
+            box-shadow: 9px 10px 0 rgba(20, 17, 15, 0.45), 12px 14px 0 rgba(255, 61, 127, 0.34);
+        }
+
+        /* Alert percobaan tetap netral, tidak memakai aksen warna request asli. */
+        .alert-card.is-test::before {
+            background: repeating-linear-gradient(90deg, #a49c8b 0 18px, #d3cab6 18px 36px);
+        }
+
+        .alert-card.is-test .alert-badge {
+            background: var(--paper-2);
+            border-color: var(--ink);
+            color: var(--ink);
+        }
+
+        .alert-card.is-test .alert-user-tag {
+            background: var(--paper-2);
+            border-color: var(--ink);
+            color: rgba(20, 17, 15, 0.72);
+            box-shadow: 3px 3px 0 rgba(20, 17, 15, 0.3);
+        }
+
+        .alert-card.is-test .alert-button {
+            background: var(--paper-2);
+            border-color: var(--ink);
+            color: var(--ink);
+            box-shadow: 3px 3px 0 rgba(20, 17, 15, 0.3);
+        }
+
+        .alert-top {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .alert-badge {
+            width: 30px;
+            height: 30px;
+            border-radius: 2px;
+            border: 2px solid var(--ink);
+            background: var(--acid);
+            color: var(--ink);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.95rem;
+            transform: rotate(-4deg);
+            box-shadow: 3px 3px 0 rgba(20, 17, 15, 0.85);
+        }
+
+        .alert-title {
+            font-size: 0.86rem;
+            font-weight: 800;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--ink);
+            margin: 0;
+        }
+
+        .alert-note {
+            color: rgba(20, 17, 15, 0.6);
+            font-family: var(--mono);
+            font-size: 0.74rem;
+            line-height: 1.6;
+            margin: 0;
+        }
+
+        .alert-body {
+            margin-top: 14px;
+            border-top: 2px solid var(--ink);
+            padding: 14px 0 0;
+        }
+
+        .alert-user {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 10px;
+        }
+
+        .alert-user-name {
+            font-weight: 800;
+            color: var(--ink);
+            font-size: 0.98rem;
+            letter-spacing: 0.04em;
+        }
+
+        .alert-user-tag {
+            font-family: var(--mono);
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: var(--ink);
+            background: var(--acid);
+            border: 2px solid var(--ink);
+            border-radius: 2px;
+            padding: 4px 8px;
+            transform: rotate(2deg);
+            box-shadow: 3px 3px 0 rgba(20, 17, 15, 0.85);
+        }
+
+        .alert-text {
+            font-family: var(--display);
+            color: var(--ink);
+            font-size: clamp(1.6rem, 1rem + 2.2vw, 2.3rem);
+            line-height: 1.02;
+            margin: 4px 0 10px;
+            font-weight: 800;
+            letter-spacing: 0.004em;
+            text-transform: uppercase;
+            overflow-wrap: break-word;
+        }
+
+        .alert-note-text {
+            color: rgba(20, 17, 15, 0.7);
+            font-family: var(--mono);
+            font-size: 0.78rem;
+            line-height: 1.6;
+            margin-bottom: 12px;
+            padding-left: 10px;
+            border-left: 3px solid var(--hot);
+        }
+
+        .alert-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px dashed rgba(20, 17, 15, 0.3);
+        }
+
+        .alert-time {
+            font-family: var(--mono);
+            font-size: 0.7rem;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: rgba(20, 17, 15, 0.55);
+        }
+
+        .alert-button {
+            background: var(--ink);
+            border: 2px solid var(--ink);
+            color: var(--acid);
+            border-radius: 2px;
+            padding: 9px 14px;
+            font-family: var(--mono);
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            cursor: pointer;
+            text-decoration: none;
+            box-shadow: 3px 3px 0 rgba(255, 61, 127, 0.85);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .alert-button:hover {
+            transform: translate(-1px, -1px);
+            box-shadow: 4px 4px 0 rgba(255, 61, 127, 0.85);
+        }
+
+        /* Kontrol percobaan: sengaja kecil dan tidak menutupi kartu alert. */
+        .alert-test {
+            position: fixed;
+            font-family: var(--mono);
+            left: 50%;
+            bottom: 18px;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            z-index: 500;
+            padding: 8px 12px;
+            border-radius: 2px;
+            background: rgba(246, 241, 227, 0.94);
+            border: 2px solid rgba(20, 17, 15, 0.85);
+        }
+
+        .alert-test button {
+            min-height: 40px;
+            padding: 8px 14px;
+            border-radius: 2px;
+            border: 2px solid var(--ink);
+            background: var(--ink);
+            color: var(--acid);
+            font-family: var(--mono);
+            font-size: 0.74rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+
+        .alert-test button:hover {
+            transform: translateY(-1px);
+        }
+
+        .alert-test span {
+            color: rgba(20, 17, 15, 0.62);
+            font-size: 0.72rem;
+        }
+
+        .alert-test button:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        button:focus-visible,
+        a:focus-visible {
+            outline: 2px solid var(--hot);
+            outline-offset: 3px;
+        }
+    </style>
+</head>
+<body>
+    <div class="alert-card" id="alert-card">
+        <div class="alert-top">
+            <div class="alert-badge">🎵</div>
+            <p class="alert-title">Request Lagu Berbayar</p>
+        </div>
+        <p class="alert-note">Notifikasi real-time untuk setiap request lagu yang sudah dibayar.</p>
+        <div class="alert-body">
+            <div class="alert-user">
+                <span class="alert-user-name" id="alert-user">@User</span>
+                <span class="alert-user-tag" id="alert-tag">TERBAYAR</span>
+            </div>
+            <p class="alert-text" id="alert-title">Judul Lagu</p>
+            <p class="alert-note-text" id="alert-note">Catatan</p>
+            <div class="alert-footer">
+                <span class="alert-time" id="alert-time">Sekarang</span>
+                <a href="/saintdiva/request" class="alert-button">Buat Request</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="alert-test">
+        <button type="button" id="test-alert-btn">Tes alert</button>
+        <span id="test-alert-hint">Masuk chat sebagai pesan tes.</span>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const alertCard = document.getElementById('alert-card');
+        const alertUser = document.getElementById('alert-user');
+        const alertTitle = document.getElementById('alert-title');
+        const alertNote = document.getElementById('alert-note');
+        const alertTime = document.getElementById('alert-time');
+        const alertTag = document.getElementById('alert-tag');
+        const socket = io();
+
+        let lastRequestId = null;
+        let audioContext = null;
+        let customSoundUrl = null;
+
+        // Load custom sound from localStorage on page load
+        const savedSound = localStorage.getItem('customNotificationSound');
+        if (savedSound) {
+            customSoundUrl = savedSound;
+            console.log('Custom sound loaded from localStorage');
+        }
+
+        function showAlert(user, songTitle, note, time, tag = 'TERBAYAR') {
+            alertUser.textContent = `@${user}`;
+            alertTitle.textContent = songTitle;
+            alertTag.textContent = tag;
+            alertCard.classList.toggle('is-test', tag === 'TES');
+            alertNote.textContent = note || '(Tidak ada catatan)';
+            alertNote.style.display = note ? 'block' : 'block';
+            alertTime.textContent = time || 'Baru saja';
+            alertCard.classList.add('visible');
+
+            // Play notification sound
+            playNotificationSound();
+            
+            // Browser notification as fallback
+            if ('Notification' in window && Notification.permission === 'granted') {
+                new Notification('Request Lagu Baru!', {
+                    body: `@${user}: ${songTitle}`,
+                    tag: 'request-notification'
+                });
+            }
+
+            clearTimeout(showAlert.hideTimeout);
+            showAlert.hideTimeout = setTimeout(() => {
+                alertCard.classList.remove('visible');
+            }, 5200);
+        }
+
+        function playNotificationSound() {
+            // Priority: Custom Sound > Default Melody
+            if (customSoundUrl) {
+                playCustomSound();
+            } else {
+                playMelodyNotification();
+            }
+        }
+
+        function playCustomSound() {
+            const audio = new Audio(customSoundUrl);
+            audio.volume = 1;
+            audio.play().catch(e => {
+                console.log('Custom sound play failed:', e);
+                playMelodyNotification(); // Fallback ke melody
+            });
+        }
+
+        function playMelodyNotification() {
+            // Method 1: Web Audio API - Melody Notification
+            try {
+                let ctx = audioContext || new (window.AudioContext || window.webkitAudioContext)();
+                const now = ctx.currentTime;
+                
+                // Melody sequence (like mobile notification)
+                const notes = [
+                    { freq: 523, duration: 0.15, delay: 0 },      // C5
+                    { freq: 659, duration: 0.15, delay: 0.18 },   // E5
+                    { freq: 784, duration: 0.3, delay: 0.36 }     // G5 (longer)
+                ];
+                
+                notes.forEach(note => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    
+                    osc.type = 'sine';
+                    osc.frequency.value = note.freq;
+                    gain.gain.setValueAtTime(1, now + note.delay);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + note.delay + note.duration);
+                    
+                    osc.start(now + note.delay);
+                    osc.stop(now + note.delay + note.duration);
+                });
+
+                audioContext = ctx;
+            } catch (e) {
+                console.log('Web Audio failed:', e);
+            }
+        }
+
+        // Tombol tes: minta server memasukkan pesan tes ke wall sekaligus
+        // memunculkan alert di semua halaman alert yang terhubung.
+        const testAlertButton = document.getElementById('test-alert-btn');
+
+        testAlertButton.addEventListener('click', () => {
+            if (!socket.connected) {
+                setTestAlertReady(false);
+                return;
+            }
+            socket.emit('test_alert');
+        });
+
+        socket.on('test_alert', (data) => {
+            showAlert(data.username || 'Tes Alert', data.song || 'Contoh Judul Lagu', data.note, data.time, 'TES');
+        });
+
+        // Request notification permission on load
+        if ('Notification' in window && Notification.permission === 'default') {
+            Notification.requestPermission();
+        }
+
+        const testAlertHint = document.getElementById('test-alert-hint');
+
+        function setTestAlertReady(ready) {
+            testAlertButton.disabled = !ready;
+            testAlertHint.textContent = ready
+                ? 'Masuk chat sebagai pesan tes.'
+                : 'Menunggu koneksi ke server...';
+        }
+
+        setTestAlertReady(socket.connected);
+
+        socket.on('connect', () => {
+            console.log('Alert page connected:', socket.id);
+            setTestAlertReady(true);
+        });
+
+        socket.on('disconnect', () => setTestAlertReady(false));
+        socket.on('connect_error', () => setTestAlertReady(false));
+
+        // Muat ulang otomatis kalau server punya versi baru, supaya halaman yang
+        // dibiarkan terbuka lama tidak terus memakai tombol/fitur versi lama.
+        let loadedVersion = null;
+
+        async function checkAppVersion() {
+            try {
+                const res = await fetch('/api/app-version', { cache: 'no-store' });
+                const data = await res.json();
+
+                if (!loadedVersion) {
+                    loadedVersion = data.version;
+                } else if (data.version !== loadedVersion) {
+                    location.reload();
+                }
+            } catch (err) {
+                // Server sedang restart: biarkan socket yang mencoba menyambung ulang.
+            }
+        }
+
+        checkAppVersion();
+        setInterval(checkAppVersion, 60000);
+
+        // Listen untuk update request lagu berbayar
+        socket.on('admin_request_update', (data) => {
+            const songRequests = data.song_requests || [];
+            
+            // Cari request terbaru yang sudah dibayar
+            const paidRequests = songRequests.filter(req => req.status === 'paid');
+            
+            if (paidRequests.length > 0) {
+                const latestRequest = paidRequests[paidRequests.length - 1];
+                
+                // Hanya tampil alert jika ini request baru
+                if (latestRequest.id !== lastRequestId) {
+                    lastRequestId = latestRequest.id;
+                    const timeStr = new Date(latestRequest.paidAt).toLocaleTimeString('id-ID', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        timeZone: 'Asia/Jakarta'
+                    });
+                    showAlert(latestRequest.username, latestRequest.song, latestRequest.note, timeStr);
+                }
+            }
+        });
+
+        // Emit listener untuk mendapatkan update saat admin mark request sebagai done
+        socket.on('admin_data', (data) => {
+            const songRequests = data.song_requests || [];
+            const paidRequests = songRequests.filter(req => req.status === 'paid');
+            
+            if (paidRequests.length > 0) {
+                const latestRequest = paidRequests[paidRequests.length - 1];
+                
+                if (latestRequest.id !== lastRequestId) {
+                    lastRequestId = latestRequest.id;
+                    const timeStr = new Date(latestRequest.paidAt).toLocaleTimeString('id-ID', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        timeZone: 'Asia/Jakarta'
+                    });
+                    showAlert(latestRequest.username, latestRequest.song, latestRequest.note, timeStr);
+                }
+            }
+        });
+    </script>
+</body>
+</html>

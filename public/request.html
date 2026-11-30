@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Request Lagu — Saintdiva</title>
+    <style>
+        :root {
+            --ink: #fff5f6;
+            --muted: rgba(255, 214, 220, 0.74);
+            --rose: #ff8a9c;
+            --line: rgba(255, 255, 255, 0.13);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            padding: 26px 16px 40px;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            color: var(--ink);
+            font: 16px/1.55 "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+            background: #1b0508 url("/bg.png") center / cover no-repeat;
+            position: relative;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            background:
+                radial-gradient(120% 85% at 50% -10%, rgba(225, 29, 72, 0.38), transparent 62%),
+                linear-gradient(180deg, rgba(14, 3, 6, 0.8), rgba(28, 4, 9, 0.94));
+        }
+
+        .sheet {
+            width: 100%;
+            max-width: 440px;
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 0 4px 16px;
+        }
+
+        .topbar b {
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+        }
+
+        .topbar b span { color: var(--rose); }
+
+        .topbar .badge {
+            font: 11px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--rose);
+            padding: 6px 10px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 138, 156, 0.35);
+            background: rgba(255, 107, 129, 0.1);
+        }
+
+        h1 {
+            margin: 6px 4px 6px;
+            font-size: clamp(1.9rem, 7vw, 2.3rem);
+            line-height: 1.15;
+            letter-spacing: -0.02em;
+            background: linear-gradient(180deg, #ffffff, #ffc3cc);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .sub {
+            margin: 0 4px 20px;
+            color: var(--muted);
+            font-size: 0.92rem;
+        }
+
+        .card {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            padding: 24px 22px 22px;
+            border-radius: 26px;
+            background: linear-gradient(160deg, rgba(72, 12, 22, 0.8), rgba(26, 5, 10, 0.88));
+            border: 1px solid var(--line);
+            box-shadow: 0 34px 70px -28px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.74rem;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 14px 16px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: var(--ink);
+            font-size: 16px;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+        }
+
+        input::placeholder, textarea::placeholder { color: rgba(255, 214, 220, 0.42); }
+
+        input:focus, textarea:focus {
+            border-color: rgba(255, 138, 156, 0.8);
+            background: rgba(255, 255, 255, 0.09);
+            box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.18);
+        }
+
+        textarea { resize: vertical; min-height: 92px; line-height: 1.5; }
+
+        .hint {
+            display: block;
+            margin-top: 6px;
+            font-size: 0.75rem;
+            color: rgba(255, 214, 220, 0.5);
+        }
+
+        .amount-wrap {
+            display: flex;
+            align-items: center;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            padding-left: 16px;
+            transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+        }
+
+        .amount-wrap:focus-within {
+            border-color: rgba(255, 138, 156, 0.8);
+            background: rgba(255, 255, 255, 0.09);
+            box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.18);
+        }
+
+        .amount-wrap .rp {
+            color: var(--muted);
+            font-size: 0.95rem;
+            padding-right: 8px;
+        }
+
+        .amount-wrap input {
+            border: none;
+            background: transparent;
+            padding-left: 0;
+            box-shadow: none;
+        }
+
+        .amount-wrap input:focus { box-shadow: none; background: transparent; }
+
+        .chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .chip {
+            padding: 8px 14px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(255, 255, 255, 0.03);
+            color: #ffd9e0;
+            font-size: 0.82rem;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+        }
+
+        .chip:hover { border-color: rgba(255, 176, 190, 0.62); background: rgba(255, 107, 129, 0.1); }
+
+        .chip.active {
+            border-color: transparent;
+            background: linear-gradient(135deg, #f43f5e, #b9061c);
+            color: #fff;
+            box-shadow: 0 14px 26px -16px rgba(244, 63, 94, 0.95);
+        }
+
+        .summary {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12px;
+            margin: 6px 0 0;
+            padding-top: 16px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 0.85rem;
+            color: var(--muted);
+        }
+
+        .summary strong {
+            font-size: 1.35rem;
+            color: #fff;
+            letter-spacing: 0.01em;
+        }
+
+        .summary-hint {
+            margin-top: 8px;
+            text-align: right;
+        }
+
+        .primary {
+            width: 100%;
+            padding: 15px 18px;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #f43f5e, #b9061c);
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+            box-shadow: 0 18px 34px -18px rgba(244, 63, 94, 0.95);
+            transition: transform 0.15s ease, filter 0.15s ease;
+        }
+
+        .primary:hover { filter: brightness(1.07); transform: translateY(-1px); }
+        .primary:active { transform: scale(0.985); }
+
+        .primary:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .msg {
+            margin-top: 4px;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            color: var(--muted);
+        }
+
+        .msg.error {
+            padding: 11px 13px;
+            border-radius: 12px;
+            border: 1px solid rgba(248, 113, 113, 0.4);
+            background: rgba(248, 113, 113, 0.12);
+            color: #fca5a5;
+        }
+
+        .msg.success {
+            padding: 11px 13px;
+            border-radius: 12px;
+            border: 1px solid rgba(74, 222, 128, 0.35);
+            background: rgba(74, 222, 128, 0.12);
+            color: #86efac;
+        }
+
+        .pay-note {
+            margin: 0;
+            font-size: 0.75rem;
+            color: rgba(255, 214, 220, 0.5);
+        }
+
+        .back {
+            display: block;
+            width: fit-content;
+            margin: 20px auto 0;
+            padding: 12px 18px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 214, 220, 0.26);
+            background: rgba(255, 255, 255, 0.03);
+            text-align: center;
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: #ffd9e0;
+            text-decoration: none;
+            transition: background 0.18s ease, border-color 0.18s ease;
+        }
+
+        .back:hover {
+            background: rgba(255, 107, 129, 0.15);
+            border-color: rgba(255, 176, 190, 0.62);
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 15px;
+            height: 15px;
+            margin-right: 7px;
+            border: 2px solid rgba(255, 255, 255, 0.35);
+            border-top-color: #ffffff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            vertical-align: -2px;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        @media (max-width: 420px) {
+            body { padding: 20px 12px 32px; }
+            .card { padding: 20px 16px 18px; border-radius: 22px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="sheet">
+        <div class="topbar">
+            <b>Pesan<span>Panggung</span></b>
+            <span class="badge">saintdiva</span>
+        </div>
+
+        <h1>Request lagu</h1>
+        <p class="sub">Isi datanya, bayar lewat QRIS, lagu masuk ke antrean panggung.</p>
+
+        <div class="card">
+            <div class="field">
+                <label for="username">Username</label>
+                <input id="username" type="text" maxlength="20" placeholder="Nama atau panggilan" autocomplete="nickname" />
+            </div>
+
+            <div class="field">
+                <label for="song">Lagu yang diminta</label>
+                <input id="song" type="text" maxlength="60" placeholder="Judul lagu atau artis" />
+            </div>
+
+            <div class="field">
+                <label for="note">Catatan</label>
+                <textarea id="note" rows="3" maxlength="200" placeholder="Salam, shoutout, atau permintaan khusus"></textarea>
+                <span class="hint">Opsional.</span>
+            </div>
+
+            <div class="field">
+                <label for="amount">Jumlah bayar</label>
+                <div class="amount-wrap">
+                    <span class="rp">Rp</span>
+                    <input id="amount" type="number" inputmode="numeric" min="15000" step="1000" value="15000" />
+                </div>
+                <div class="chips">
+                    <button type="button" class="chip" data-amount="15000">15.000</button>
+                    <button type="button" class="chip" data-amount="25000">25.000</button>
+                    <button type="button" class="chip" data-amount="50000">50.000</button>
+                    <button type="button" class="chip" data-amount="100000">100.000</button>
+                </div>
+                <span class="hint">Minimal Rp 15.000. Biaya QRIS ditambahkan otomatis di total.</span>
+            </div>
+
+            <div class="summary">
+                <span>Total dibayar</span>
+                <strong id="total-line">Rp 15.000</strong>
+            </div>
+            <p class="hint summary-hint" id="fee-line">Biaya layanan QRIS ditambahkan otomatis.</p>
+
+            <button class="primary" id="request-button" type="button">Lanjut ke pembayaran</button>
+            <div class="msg" id="request-msg" role="alert" aria-live="polite"></div>
+            <p class="pay-note">Pembayaran QRIS. Request lagu otomatis masuk ke wall setelah pembayaran terkonfirmasi.</p>
+        </div>
+
+        <a class="back" href="/saintdiva/send">Kembali ke kirim pesan</a>
+    </div>
+
+    <script>
+        const MIN_AMOUNT = 15000;
+        const DEFAULT_LABEL = 'Lanjut ke pembayaran';
+
+        const requestButton = document.getElementById('request-button');
+        const requestMsg = document.getElementById('request-msg');
+        const amountInput = document.getElementById('amount');
+        const totalLine = document.getElementById('total-line');
+        const feeLine = document.getElementById('fee-line');
+        const chips = Array.from(document.querySelectorAll('.chip'));
+
+        // Sama dengan perhitungan server: QRIS 0,7% (dibulatkan ke atas) + Rp 250
+        // sampai Rp 1.000.000, dan 1% untuk nominal di atasnya.
+        const FEE_PERCENT_BPS = 70;
+        const FEE_FLAT = 250;
+        const FEE_LARGE_AMOUNT = 1000000;
+
+        function kaseraFee(amount) {
+            const gross = Math.max(0, Math.round(Number(amount) || 0));
+            if (gross > FEE_LARGE_AMOUNT) return Math.ceil(gross * 0.01);
+            return Math.ceil((gross * FEE_PERCENT_BPS) / 10000) + FEE_FLAT;
+        }
+
+        function totalWithFee(base) {
+            const nominal = Math.max(0, Math.round(Number(base) || 0));
+            let total = nominal;
+
+            for (let i = 0; i < 6; i += 1) {
+                const next = nominal + kaseraFee(total);
+                if (next === total) break;
+                total = next;
+            }
+
+            return total;
+        }
+
+        function rupiah(value) {
+            return 'Rp ' + Number(value || 0).toLocaleString('id-ID');
+        }
+
+        function syncTotal() {
+            const value = Number(amountInput.value || 0);
+
+            if (value >= MIN_AMOUNT) {
+                const total = totalWithFee(value);
+                totalLine.textContent = rupiah(total);
+                feeLine.textContent = `Termasuk biaya QRIS ${rupiah(total - Math.round(value))}; masuk ke pengelola ${rupiah(Math.round(value))}.`;
+            } else {
+                totalLine.textContent = 'Minimal ' + rupiah(MIN_AMOUNT);
+                feeLine.textContent = 'Biaya layanan QRIS ditambahkan otomatis.';
+            }
+
+            chips.forEach((chip) => {
+                chip.classList.toggle('active', Number(chip.dataset.amount) === value);
+            });
+        }
+
+        chips.forEach((chip) => {
+            chip.addEventListener('click', () => {
+                amountInput.value = chip.dataset.amount;
+                syncTotal();
+            });
+        });
+
+        amountInput.addEventListener('input', syncTotal);
+        syncTotal();
+
+        function showMessage(text, type) {
+            requestMsg.textContent = text;
+            requestMsg.className = 'msg' + (type ? ' ' + type : '');
+        }
+
+        function resetButton() {
+            requestButton.disabled = false;
+            requestButton.textContent = DEFAULT_LABEL;
+        }
+
+        requestButton.addEventListener('click', async () => {
+            const username = document.getElementById('username').value.trim();
+            const song = document.getElementById('song').value.trim();
+            const note = document.getElementById('note').value.trim();
+            const amountNum = Number(amountInput.value);
+
+            showMessage('', '');
+
+            if (!username || !song) {
+                showMessage('Username dan judul lagu wajib diisi.', 'error');
+                return;
+            }
+
+            if (!Number.isFinite(amountNum) || amountNum < MIN_AMOUNT) {
+                showMessage('Minimal pembayaran ' + rupiah(MIN_AMOUNT) + '.', 'error');
+                return;
+            }
+
+            requestButton.disabled = true;
+            requestButton.innerHTML = '<span class="spinner"></span>Memproses...';
+
+            try {
+                const response = await fetch('/create-kasera-payment', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, song, note, amount: amountNum })
+                });
+
+                const result = await response.json();
+
+                if (!result.success) {
+                    showMessage(result.message || 'Gagal membuat request.', 'error');
+                    resetButton();
+                    return;
+                }
+
+                localStorage.setItem('last_payment_id', result.paymentId || result.checkoutUrl?.split('/').pop() || '');
+
+                if (result.qrisUrl) {
+                    window.location.href = result.qrisUrl;
+                    return;
+                }
+
+                if (result.paymentUrl) {
+                    window.location.href = result.paymentUrl;
+                    return;
+                }
+
+                if (result.checkoutUrl) {
+                    window.location.href = result.checkoutUrl;
+                    return;
+                }
+
+                showMessage('Gagal mendapatkan URL pembayaran.', 'error');
+                resetButton();
+            } catch (err) {
+                showMessage('Terjadi kesalahan, coba lagi nanti.', 'error');
+                resetButton();
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pembayaran QRIS — PesanPanggung</title>
+    <style>
+        :root {
+            --ink: #fff5f6;
+            --muted: rgba(255, 214, 220, 0.74);
+            --rose: #ff8a9c;
+            --line: rgba(255, 255, 255, 0.12);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 26px 16px;
+            color: var(--ink);
+            font-family: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #1b0508 url("/bg.png") center / cover no-repeat;
+            position: relative;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            background:
+                radial-gradient(120% 85% at 50% -10%, rgba(225, 29, 72, 0.38), transparent 62%),
+                linear-gradient(180deg, rgba(14, 3, 6, 0.8), rgba(28, 4, 9, 0.94));
+        }
+
+        .page {
+            width: 100%;
+            max-width: 460px;
+        }
+
+        .card {
+            border-radius: 28px;
+            background: linear-gradient(160deg, rgba(72, 12, 22, 0.82), rgba(26, 5, 10, 0.9));
+            border: 1px solid var(--line);
+            box-shadow: 0 34px 70px -28px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            overflow: hidden;
+        }
+
+        .header {
+            padding: 28px 26px 10px;
+            text-align: center;
+        }
+
+        .brand {
+            display: inline-block;
+            font-size: 0.68rem;
+            letter-spacing: 0.24em;
+            text-transform: uppercase;
+            color: var(--rose);
+            padding: 6px 12px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 138, 156, 0.32);
+            background: rgba(255, 107, 129, 0.1);
+            margin-bottom: 14px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: clamp(1.65rem, 6.5vw, 1.95rem);
+            line-height: 1.15;
+            letter-spacing: -0.02em;
+            background: linear-gradient(180deg, #ffffff, #ffc3cc);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .header p {
+            margin: 10px auto 0;
+            max-width: 380px;
+            color: var(--muted);
+            line-height: 1.6;
+            font-size: 0.92rem;
+        }
+
+        .section {
+            padding: 18px 26px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .amount-label {
+            text-align: center;
+            color: var(--muted);
+            font-size: 0.72rem;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+        }
+
+        .amount {
+            text-align: center;
+            font-size: 2.05rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            margin: 6px 0 0;
+        }
+
+        .qr-wrap {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #ffffff;
+            border-radius: 24px;
+            padding: 16px;
+            margin: 0 auto;
+            width: fit-content;
+            min-width: 240px;
+            min-height: 240px;
+            box-shadow: 0 20px 40px -22px rgba(0, 0, 0, 0.9), 0 0 0 6px rgba(255, 255, 255, 0.06);
+        }
+
+        .qr-wrap img {
+            display: block;
+            width: 248px;
+            height: 248px;
+            border-radius: 10px;
+        }
+
+        .qr-status {
+            text-align: center;
+            color: rgba(255, 214, 220, 0.6);
+            font-size: 0.82rem;
+            margin-top: 14px;
+        }
+
+        .meta-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 10px;
+            color: var(--muted);
+            font-size: 0.92rem;
+        }
+
+        .meta-row:last-child { margin-bottom: 0; }
+
+        .meta-row strong {
+            color: #fff;
+            font-weight: 600;
+            text-align: right;
+            word-break: break-word;
+        }
+
+        .steps {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+            counter-reset: step;
+            color: var(--muted);
+            font-size: 0.88rem;
+            line-height: 1.6;
+        }
+
+        .steps li {
+            position: relative;
+            padding-left: 34px;
+            margin-bottom: 10px;
+            counter-increment: step;
+        }
+
+        .steps li:last-child { margin-bottom: 0; }
+
+        .steps li::before {
+            content: counter(step);
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 22px;
+            height: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #ffd9e0;
+            background: rgba(255, 107, 129, 0.16);
+            border: 1px solid rgba(255, 138, 156, 0.32);
+        }
+
+        .status-box {
+            display: none;
+            text-align: center;
+            font-size: 0.92rem;
+            line-height: 1.6;
+        }
+
+        .status-box.active { display: block; }
+
+        .badge {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            margin-bottom: 10px;
+            border: 1px solid transparent;
+        }
+
+        .badge-pending { background: rgba(251, 191, 36, 0.14); border-color: rgba(251, 191, 36, 0.35); color: #fbbf24; }
+        .badge-paid { background: rgba(34, 197, 94, 0.16); border-color: rgba(74, 222, 128, 0.38); color: #4ade80; }
+        .badge-failed { background: rgba(239, 68, 68, 0.14); border-color: rgba(248, 113, 113, 0.38); color: #f87171; }
+
+        .button-primary {
+            width: 100%;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #f43f5e, #b9061c);
+            color: #fff;
+            font-family: inherit;
+            font-weight: 700;
+            font-size: 1rem;
+            padding: 15px;
+            cursor: pointer;
+            box-shadow: 0 18px 34px -18px rgba(244, 63, 94, 0.95);
+        }
+
+        .button-primary:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .button-ghost {
+            display: block;
+            width: 100%;
+            margin-top: 12px;
+            padding: 13px 16px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 214, 220, 0.26);
+            color: #ffd9e0;
+            font-weight: 600;
+            font-size: 0.92rem;
+            text-align: center;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background 0.18s ease, border-color 0.18s ease;
+        }
+
+        .button-ghost:hover {
+            background: rgba(255, 107, 129, 0.15);
+            border-color: rgba(255, 176, 190, 0.62);
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 214, 220, 0.25);
+            border-top-color: var(--rose);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 420px) {
+            body { padding: 18px 12px; }
+            .section { padding: 16px 18px; }
+            .header { padding: 22px 18px 8px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <div class="card">
+            <div class="header">
+                <span class="brand">PesanPanggung</span>
+                <h1>Pembayaran QRIS</h1>
+                <p id="headline">Memuat kode pembayaran ...</p>
+            </div>
+
+            <div class="section">
+                <div class="amount-label">Total Bayar</div>
+                <p class="amount" id="amount">Rp 0</p>
+            </div>
+
+            <div class="section" style="text-align:center;">
+                <div class="qr-wrap" id="qr-wrap">
+                    <span class="spinner"></span>
+                </div>
+                <div class="qr-status" id="qr-status">Menyiapkan kode QRIS ...</div>
+            </div>
+
+            <div class="section">
+                <div class="meta-row">
+                    <span>Permintaan</span>
+                    <strong id="song">-</strong>
+                </div>
+                <div class="meta-row">
+                    <span>Nama</span>
+                    <strong id="user">-</strong>
+                </div>
+                <div class="meta-row" id="expiry-row" style="display:none;">
+                    <span>Berlaku sampai</span>
+                    <strong id="expiry">-</strong>
+                </div>
+            </div>
+
+            <div class="section">
+                <ol class="steps">
+                    <li>Buka aplikasi bank atau e-wallet Anda.</li>
+                    <li>Pilih menu bayar dengan QRIS, lalu scan kode di atas.</li>
+                    <li>Periksa nominal, lalu konfirmasi pembayaran.</li>
+                    <li>Status di halaman ini berubah otomatis setelah pembayaran masuk.</li>
+                </ol>
+            </div>
+
+            <div class="section">
+                <div class="status-box" id="status-box">
+                    <div class="badge badge-pending" id="status-badge">Menunggu pembayaran</div>
+                    <p id="status-text" style="margin:0; color:rgba(255,214,220,0.74);"></p>
+                </div>
+                <a class="button-ghost" href="/" style="margin-top:16px;">Kembali ke Beranda</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const paymentId = window.location.pathname.split('/').filter(Boolean).pop();
+        const headline = document.getElementById('headline');
+        const amountEl = document.getElementById('amount');
+        const qrWrap = document.getElementById('qr-wrap');
+        const qrStatus = document.getElementById('qr-status');
+        const songEl = document.getElementById('song');
+        const userEl = document.getElementById('user');
+        const expiryRow = document.getElementById('expiry-row');
+        const expiryEl = document.getElementById('expiry');
+        const statusBox = document.getElementById('status-box');
+        const statusBadge = document.getElementById('status-badge');
+        const statusText = document.getElementById('status-text');
+
+        let countdownTimer = null;
+        let pollTimer = null;
+
+        function rupiah(value) {
+            return 'Rp ' + Number(value || 0).toLocaleString('id-ID');
+        }
+
+        function showStatus(kind, badge, text) {
+            statusBox.classList.add('active');
+            statusBadge.className = 'badge badge-' + kind;
+            statusBadge.textContent = badge;
+            statusText.textContent = text;
+        }
+
+        function startCountdown(expiresAt) {
+            const expires = new Date(expiresAt).getTime();
+            if (!Number.isFinite(expires)) return;
+
+            expiryRow.style.display = 'flex';
+
+            const tick = () => {
+                const left = expires - Date.now();
+                if (left <= 0) {
+                    expiryEl.textContent = 'Waktu habis';
+                    clearInterval(countdownTimer);
+                    return;
+                }
+
+                const totalMinutes = Math.floor(left / 60000);
+                const hours = Math.floor(totalMinutes / 60);
+                const minutes = totalMinutes % 60;
+                const seconds = Math.floor((left % 60000) / 1000);
+
+                expiryEl.textContent = (hours > 0 ? hours + ' jam ' : '') +
+                    minutes + ' menit ' + String(seconds).padStart(2, '0') + ' detik';
+            };
+
+            tick();
+            countdownTimer = setInterval(tick, 1000);
+        }
+
+        function stopAll() {
+            if (countdownTimer) clearInterval(countdownTimer);
+            if (pollTimer) clearInterval(pollTimer);
+        }
+
+        async function loadQr() {
+            try {
+                localStorage.setItem('last_payment_id', paymentId);
+
+                const res = await fetch(`/api/payment/${paymentId}/qris`);
+                const data = await res.json();
+
+                if (!data.success) {
+                    qrWrap.innerHTML = '';
+                    qrStatus.textContent = data.message || 'Kode QRIS tidak tersedia.';
+                    headline.textContent = 'Pembayaran belum bisa ditampilkan. Silakan buat request baru dari halaman Request Lagu.';
+                    return;
+                }
+
+                amountEl.textContent = rupiah(data.amount);
+                songEl.textContent = data.song || '-';
+                userEl.textContent = data.username || '-';
+                headline.textContent = 'Scan kode QRIS di bawah dengan aplikasi bank atau e-wallet Anda.';
+
+                qrWrap.innerHTML = '';
+                const img = document.createElement('img');
+                img.src = data.qr;
+                img.alt = 'Kode QRIS pembayaran';
+                qrWrap.appendChild(img);
+                qrStatus.textContent = 'Kode QRIS ini hanya untuk pembayaran ini.';
+
+                if (data.expiresAt) {
+                    startCountdown(data.expiresAt);
+                }
+
+                if (data.status === 'paid' || data.status === 'processed') {
+                    handleFinal(data.status);
+                    return;
+                }
+
+                showStatus('pending', 'Menunggu pembayaran', 'Halaman ini akan memperbarui status secara otomatis.');
+                pollTimer = setInterval(checkStatus, 3000);
+            } catch (err) {
+                qrWrap.innerHTML = '';
+                qrStatus.textContent = 'Gagal memuat kode QRIS. Muat ulang halaman ini.';
+            }
+        }
+
+        function handleFinal(status) {
+            stopAll();
+            if (status === 'paid') {
+                showStatus('paid', 'Pembayaran berhasil', 'Pembayaran diterima. Request lagu Anda akan diproses admin.');
+                qrStatus.textContent = 'Pembayaran sudah diterima.';
+            } else if (status === 'processed') {
+                showStatus('paid', 'Request diproses', 'Request lagu Anda sudah diproses. Terima kasih!');
+                qrStatus.textContent = 'Pembayaran sudah diterima.';
+            } else {
+                showStatus('failed', 'Pembayaran gagal', 'Pembayaran gagal atau kedaluwarsa. Silakan buat request baru.');
+                qrStatus.textContent = 'Kode QRIS tidak berlaku lagi.';
+            }
+        }
+
+        async function checkStatus() {
+            try {
+                const res = await fetch(`/api/payment/${paymentId}/kasera-status`);
+                const data = await res.json();
+
+                if (data.success && data.request && data.request.status !== 'pending') {
+                    handleFinal(data.request.status);
+                }
+            } catch (err) {
+                console.error('Cek status gagal:', err);
+            }
+        }
+
+        loadQr();
+    </script>
+</body>
+</html>
