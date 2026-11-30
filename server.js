@@ -444,7 +444,9 @@ function addTestAlertMessage(stageSlug) {
 app.post('/api/kasera/webhook', express.raw({ type: 'application/json' }), kaseraWebhookHandler);
 
 app.use(express.json());
-app.use(express.static(path.join(__dirname, "public")));
+// redirect: false supaya /saintdiva & /djamoan tidak dibelokkan ke folder
+// (halamannya ditangani route sendiri di bawah).
+app.use(express.static(path.join(__dirname, "public"), { redirect: false }));
 
 // Versi berubah setiap server di-restart. Halaman alert memakainya untuk
 // memuat ulang diri sendiri setelah pembaruan, supaya tidak tertahan di JS lama.
@@ -458,48 +460,50 @@ app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
-// Halaman panggung: bentuk utama /saintdiva/..., path lama tetap dilayani
-app.get("/saintdiva", (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "saintdiva.html"));
+// Halaman tiap panggung hidup di foldernya sendiri: public/<slug>/.
+// Menambah panggung baru = tambah satu entri di sini + satu folder berisi
+// kelima halaman (stage, send, request, live-alert, admin).
+const STAGE_PAGES = {
+  saintdiva: {
+    stage: "stage.html",
+    send: "send.html",
+    request: "request.html",
+    "live-alert": "live-alert.html",
+    admin: "admin.html"
+  },
+  djamoan: {
+    stage: "stage.html",
+    send: "send.html",
+    request: "request.html",
+    "live-alert": "live-alert.html",
+    admin: "admin.html"
+  }
+};
+
+for (const [slug, pages] of Object.entries(STAGE_PAGES)) {
+  for (const [page, file] of Object.entries(pages)) {
+    const routes = page === "stage" ? [`/${slug}`, `/${slug}/`] : [`/${slug}/${page}`];
+    app.get(routes, (req, res) => {
+      res.sendFile(path.join(__dirname, "public", slug, file));
+    });
+  }
+}
+
+// Path lama sebelum folder per panggung tetap dilayani (Saintdiva).
+app.get(["/send", "/send.html"], (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "saintdiva", "send.html"));
 });
 
-app.get(["/saintdiva/send", "/send"], (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "send.html"));
+app.get(["/request", "/request.html"], (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "saintdiva", "request.html"));
 });
 
-app.get(["/saintdiva/request", "/request", "/request.html"], (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "request.html"));
+app.get(["/live-alert", "/live-alert.html"], (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "saintdiva", "live-alert.html"));
 });
 
-app.get(["/saintdiva/live-alert", "/live-alert"], (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "live-alert.html"));
-});
-
-app.get(["/saintdiva/admin", "/admin.html"], (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "saintdiva-admin.html"));
-});
-
-// Panggung kedua: Djamoan, tema hijau tua. Data dan socket-nya sama,
-// hanya halaman dan gayanya yang berbeda.
-app.get("/djamoan", (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "djamoan.html"));
-});
-
-app.get("/djamoan/send", (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "djamoan-send.html"));
-});
-
-app.get("/djamoan/request", (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "djamoan-request.html"));
-});
-
-app.get("/djamoan/live-alert", (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "djamoan-live-alert.html"));
-});
-
-// Panel admin khusus panggung Djamoan (file terpisah dari Saintdiva).
-app.get("/djamoan/admin", (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "djamoan-admin.html"));
+app.get("/admin.html", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "saintdiva", "admin.html"));
 });
 
 app.get(["/saintdiva/kasera-return", "/kasera-return", "/xendit-return"], (req, res) => {
