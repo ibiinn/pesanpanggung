@@ -11,7 +11,12 @@ const QRCode = require('qrcode');
 require('dotenv').config({ override: process.env.NODE_ENV !== 'test', quiet: true });
 
 const MAX_WORDS = 20;
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'saintdivaselalu';
+// Password admin dipisah per panggung. Saintdiva memakai ADMIN_PASSWORD dari
+// .env; Djamoan punya ADMIN_PASSWORD_DJAMOAN (default: djamoanselalu).
+const ADMIN_PASSWORDS = {
+  saintdiva: process.env.ADMIN_PASSWORD || 'saintdivaselalu',
+  djamoan: process.env.ADMIN_PASSWORD_DJAMOAN || 'djamoanselalu'
+};
 const PORT = process.env.PORT || 3000;
 const PUBLIC_URL = process.env.PUBLIC_URL || `http://localhost:${PORT}`;
 
@@ -869,7 +874,8 @@ io.on('connection', (socket) => {
 
   socket.on('admin_login', (data) => {
     const password = (data.password || '').trim();
-    if (password === ADMIN_PASSWORD) {
+    const expected = ADMIN_PASSWORDS[socket.stage] || ADMIN_PASSWORDS.saintdiva;
+    if (password === expected) {
       socket.adminAuthenticated = true;
       socketRoles.set(socket.id, 'admin');
       broadcastViewerCount();
