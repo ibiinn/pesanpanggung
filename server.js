@@ -224,7 +224,60 @@ const socketToUser = new Map();
 // username -> socket.id
 const userToSocket = new Map();
 
+// ======================
+// PENONTON ONLINE
+// ======================
+// socket.id -> 'viewer' | 'stage' | 'admin'. Panggung dan panel admin tidak
+// dihitung sebagai penonton supaya angkanya tidak menggelembung sendiri.
+const socketRoles = new Map();
+
+// Emoji yang boleh dipakai pengirim pesan (juga dipakai halaman kirim).
+const ALLOWED_EMOJIS = new Set(['❤️', '😂', '🔥', '👏', '🎉', '😮']);
+
+function countViewers() {
+  let total = 0;
+  socketRoles.forEach((role) => {
+    if (role === 'viewer') total += 1;
+  });
+  return total;
+}
+
+function broadcastViewerCount() {
+  io.emit('viewer_count', { count: countViewers() });
+}
+
 let messageHistory = [];
+
+// ======================
+// PANGGUNG (ROOM TERPISAH)
+// ======================
+// Tiap panggung punya room sendiri, jadi wall dan alert Djamoan tidak
+// tercampur dengan Saintdiva.
+const STAGE_SLUGS = ['saintdiva', 'djamoan'];
+const DEFAULT_STAGE = 'saintdiva';
+
+function normalizeStage(value) {
+  return STAGE_SLUGS.includes(value) ? value : DEFAULT_STAGE;
+}
+
+function stageRoom(stage) {
+  return `stage:${stage}`;
+}
+
+function messagesFor(stage) {
+  const target = normalizeStage(stage);
+  return messageHistory.filter((msg) => normalizeStage(msg.stage) === target);
+}
+
+// Wall dibatasi lima pesan per panggung, bukan lima pesan total.
+function trimStageHistory(stage) {
+  const target = normalizeStage(stage);
+  const own = messageHistory.filter((msg) => normalizeStage(msg.stage) === target);
+  if (own.length <= 5) return;
+
+  const extra = own.slice(0, own.length - 5);
+  messageHistory = messageHistory.filter((msg) => !extra.includes(msg));
+}
 
 // Set untuk banned users
 const bannedUsers = new Set();
@@ -302,10 +355,13 @@ function addSongRequestMessage(requestItem) {
   const safeNote = requestItem.note.replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const text = `Request lagu: ${safeSong}${safeNote ? ' – ' + safeNote : ''}`;
 
+  const stage = normalizeStage(requestItem.stage);
+
   const messageData = {
     username: safeUser,
     text,
     type: 'request',
+    stage,
     song: safeSong,
     note: safeNote,
     time: new Date().toLocaleTimeString('id-ID', {
@@ -317,17 +373,14 @@ function addSongRequestMessage(requestItem) {
 
   messageHistory.push(messageData);
   requestItem.messageAdded = true;
+  trimStageHistory(stage);
 
-  if (messageHistory.length > 5) {
-    messageHistory.shift();
-  }
-
-  io.emit('update_messages', messageHistory);
+  io.to(stageRoom(stage)).emit('update_messages', messagesFor(stage));
   io.emit('admin_request_update', { song_requests: songRequests });
 
   // Alert pembayaran: dipakai halaman admin untuk menampilkan notifikasi
   // request yang baru lunas, lengkap dengan status "sudah dimulai".
-  io.emit('song_request_alert', {
+  io.to(stageRoom(stage)).emit('song_request_alert', {
     id: requestItem.id,
     username: safeUser,
     song: safeSong,
@@ -354,7 +407,8 @@ function setRequestStarted(requestId, started) {
 
 // Pesan percobaan dari tombol "Tes alert": masuk wall, tapi ditandai TES
 // supaya tidak dikira request sungguhan.
-function addTestAlertMessage() {
+function addTestAlertMessage(stageSlug) {
+  const stage = normalizeStage(stageSlug);
   const time = new Date().toLocaleTimeString('id-ID', {
     hour: '2-digit',
     minute: '2-digit',
@@ -365,17 +419,16 @@ function addTestAlertMessage() {
     username: 'Tes Alert',
     text: 'Tes alert: Contoh Judul Lagu',
     type: 'test',
+    stage,
     song: 'Contoh Judul Lagu',
     note: 'Pesan percobaan dari tombol Tes alert.',
     time
   });
 
-  if (messageHistory.length > 5) {
-    messageHistory.shift();
-  }
+  trimStageHistory(stage);
 
-  io.emit('update_messages', messageHistory);
-  io.emit('test_alert', {
+  io.to(stageRoom(stage)).emit('update_messages', messagesFor(stage));
+  io.to(stageRoom(stage)).emit('test_alert', {
     username: 'Tes Alert',
     song: 'Contoh Judul Lagu',
     note: 'Pesan percobaan dari tombol Tes alert.',
@@ -423,7 +476,30 @@ app.get(["/saintdiva/live-alert", "/live-alert"], (req, res) => {
 });
 
 app.get(["/saintdiva/admin", "/admin.html"], (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "admin.html"));
+  res.sendFile(path.join(__dirname, "public", "saintdiva-admin.html"));
+});
+
+// Panggung kedua: Djamoan, tema hijau tua. Data dan socket-nya sama,
+// hanya halaman dan gayanya yang berbeda.
+app.get("/djamoan", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "djamoan.html"));
+});
+
+app.get("/djamoan/send", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "djamoan-send.html"));
+});
+
+app.get("/djamoan/request", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "djamoan-request.html"));
+});
+
+app.get("/djamoan/live-alert", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "djamoan-live-alert.html"));
+});
+
+// Panel admin khusus panggung Djamoan (file terpisah dari Saintdiva).
+app.get("/djamoan/admin", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "djamoan-admin.html"));
 });
 
 app.get(["/saintdiva/kasera-return", "/kasera-return", "/xendit-return"], (req, res) => {
@@ -547,6 +623,7 @@ app.post(['/create-kasera-payment', '/create-xendit-invoice'], async (req, res) 
   const username = (req.body.username || '').trim();
   const song = (req.body.song || '').trim();
   const note = (req.body.note || '').trim();
+  const stage = normalizeStage((req.body.stage || '').trim());
   const baseAmount = Math.round(Number(req.body.amount || 0));
 
   if (!username || !song || !Number.isFinite(baseAmount) || baseAmount <= 0) {
@@ -568,6 +645,7 @@ app.post(['/create-kasera-payment', '/create-xendit-invoice'], async (req, res) 
     username,
     song,
     note,
+    stage,
     baseAmount,
     amount,
     kaseraFee: amount - baseAmount,
@@ -732,8 +810,49 @@ async function kaseraWebhookHandler(req, res) {
 // ======================
 io.on('connection', (socket) => {
     // Log per koneksi sengaja tidak ditulis: terlalu ramai dan bukan kejadian penting.
-  socket.emit('init_messages', messageHistory);
+  // Default: penonton/pages lama otomatis ikut panggung Saintdiva.
+  socket.stage = DEFAULT_STAGE;
+  socket.join(stageRoom(DEFAULT_STAGE));
+  socket.emit('init_messages', messagesFor(DEFAULT_STAGE));
   socket.adminAuthenticated = false;
+
+  socketRoles.set(socket.id, 'viewer');
+  broadcastViewerCount();
+
+  // Panggung mendaftar supaya tidak ikut terhitung sebagai penonton.
+  socket.on('register_role', (role) => {
+    if (role !== 'stage' && role !== 'admin') return;
+    socketRoles.set(socket.id, role);
+    broadcastViewerCount();
+  });
+
+  // Pindah ke wall panggung lain (mis. halaman Djamoan).
+  socket.on('join_stage', (slug) => {
+    const stage = normalizeStage(slug);
+    if (socket.stage === stage) return;
+
+    socket.leave(stageRoom(socket.stage));
+    socket.stage = stage;
+    socket.join(stageRoom(stage));
+    socket.emit('init_messages', messagesFor(stage));
+  });
+
+  // Reaksi emoji instan: begitu emoticon di-klik di halaman kirim, langsung
+  // melayang di panggung (gaya reaksi Zoom call), tanpa perlu kirim pesan.
+  let lastReactionAt = 0;
+  socket.on('send_reaction', (data) => {
+    const emoji = data && ALLOWED_EMOJIS.has(data.emoji) ? data.emoji : null;
+    if (!emoji) return;
+
+    // Batasi supaya satu koneksi tidak membanjiri panggung.
+    if (Date.now() - lastReactionAt < 500) return;
+    lastReactionAt = Date.now();
+
+    io.to(stageRoom(socket.stage)).emit('emoji_reaction', {
+      emoji,
+      username: socketToUser.get(socket.id) || null
+    });
+  });
 
   let lastTestAlertAt = 0;
   socket.on('test_alert', () => {
@@ -741,13 +860,15 @@ io.on('connection', (socket) => {
     if (Date.now() - lastTestAlertAt < 10000) return;
     lastTestAlertAt = Date.now();
     console.log('[Tes alert] diterima dari', socket.handshake.address);
-    addTestAlertMessage();
+    addTestAlertMessage(socket.stage);
   });
 
   socket.on('admin_login', (data) => {
     const password = (data.password || '').trim();
     if (password === ADMIN_PASSWORD) {
       socket.adminAuthenticated = true;
+      socketRoles.set(socket.id, 'admin');
+      broadcastViewerCount();
       socket.emit('admin_login_success');
       socket.emit('admin_data', {
         messages: messageHistory,
@@ -817,9 +938,17 @@ io.on('connection', (socket) => {
     const safeUser = username.replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const safeText = text.replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
+    // Emoji hanya boleh dari daftar yang disetujui, supaya klien tidak bisa
+    // menyelipkan teks/HTML sembarangan lewat field ini.
+    const emoji = ALLOWED_EMOJIS.has(data.emoji) ? data.emoji : null;
+
+    const stage = normalizeStage(socket.stage);
+
     const messageData = {
       username: safeUser,
       text: safeText,
+      stage,
+      ...(emoji ? { emoji } : {}),
       time: new Date().toLocaleTimeString('id-ID', {
         hour: '2-digit',
         minute: '2-digit',
@@ -828,12 +957,9 @@ io.on('connection', (socket) => {
     };
 
     messageHistory.push(messageData);
+    trimStageHistory(stage);
 
-    if (messageHistory.length > 5) {
-      messageHistory.shift();
-    }
-
-    io.emit('update_messages', messageHistory);
+    io.to(stageRoom(stage)).emit('update_messages', messagesFor(stage));
 
     socket.emit("send_success");
   });
@@ -847,6 +973,10 @@ io.on('connection', (socket) => {
     if (username) {
       userToSocket.delete(username);
       socketToUser.delete(socket.id);
+    }
+
+    if (socketRoles.delete(socket.id)) {
+      broadcastViewerCount();
     }
   });
 
@@ -875,7 +1005,9 @@ io.on('connection', (socket) => {
     const index = data.index;
     if (index >= 0 && index < messageHistory.length) {
       messageHistory.splice(index, 1);
-      io.emit('update_messages', messageHistory);
+      STAGE_SLUGS.forEach((stage) => {
+        io.to(stageRoom(stage)).emit('update_messages', messagesFor(stage));
+      });
       socket.emit('admin_data', {
         messages: messageHistory,
         users: Array.from(socketToUser.values()),
@@ -970,7 +1102,9 @@ io.on('connection', (socket) => {
     }
 
     messageHistory = [];
-    io.emit('update_messages', messageHistory);
+    STAGE_SLUGS.forEach((stage) => {
+      io.to(stageRoom(stage)).emit('update_messages', []);
+    });
     socket.emit('admin_data', {
       messages: messageHistory,
       users: Array.from(socketToUser.values()),

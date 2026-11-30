@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Panel · Djamoan</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #991b1b 0%, #7f1d1d 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .login-container {
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .login-container h1 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+
+        .login-container input {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .login-container input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .login-container button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #991b1b 0%, #7f1d1d 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .login-container button:hover {
+            transform: translateY(-2px);
+        }
+
+        .login-container button:active {
+            transform: translateY(0);
+        }
+
+        #admin-panel {
+            display: none;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            max-width: 900px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .admin-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 15px;
+        }
+
+        .admin-header h1 {
+            color: #333;
+            margin: 0;
+            font-size: 28px;
+        }
+
+        .logout-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        .logout-btn:hover {
+            background: #c0392b;
+        }
+
+        .admin-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #991b1b 0%, #7f1d1d 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-card h3 {
+            margin: 0 0 10px 0;
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .stat-card .value {
+            font-size: 32px;
+            font-weight: bold;
+        }
+
+        .admin-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .admin-controls button {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        .admin-controls button:hover {
+            background: #764ba2;
+        }
+
+        .admin-controls button.danger {
+            background: #e74c3c;
+        }
+
+        .admin-controls button.danger:hover {
+            background: #c0392b;
+        }
+
+        .admin-chat-panel {
+            background: #eef2ff;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #dbe1ff;
+            margin-bottom: 20px;
+        }
+
+        .admin-chat-panel h2 {
+            margin-top: 0;
+            color: #333;
+        }
+
+        .admin-chat-panel textarea {
+            width: 100%;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            min-height: 100px;
+            padding: 12px;
+            resize: vertical;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .admin-chat-panel .admin-send-btn {
+            background: #10b981;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .admin-chat-panel .admin-send-btn:hover {
+            background: #059669;
+        }
+
+        .admin-requests-panel {
+            background: #fff;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #d1d5db;
+            margin-bottom: 20px;
+        }
+
+        .admin-requests-panel h2 {
+            margin-top: 0;
+            color: #333;
+        }
+
+        /* Rekap uang: dibayar pembeli, fee Kasera, dan net yang masuk. */
+        .request-recap {
+            margin-bottom: 16px;
+        }
+
+        .request-recap .recap-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+        }
+
+        .request-recap .recap-cell {
+            padding: 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            background: #f8fafc;
+        }
+
+        .request-recap .recap-cell span {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+
+        .request-recap .recap-cell strong {
+            display: block;
+            margin-top: 4px;
+            font-size: 20px;
+            color: #111827;
+        }
+
+        .request-recap .recap-cell small {
+            display: block;
+            margin-top: 2px;
+            font-size: 11px;
+            color: #64748b;
+        }
+
+        .request-recap .recap-cell.recap-net {
+            border-color: #86efac;
+            background: #f0fdf4;
+        }
+
+        .request-recap .recap-cell.recap-net strong {
+            color: #15803d;
+        }
+
+        .request-recap .recap-note {
+            margin: 8px 0 0;
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        .request-item .request-money {
+            font-size: 13px;
+            color: #15803d;
+            font-weight: 600;
+        }
+
+        .request-item {
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+        }
+
+        .request-item .request-header {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+
+        .request-item .request-title {
+            font-weight: bold;
+            color: #111827;
+        }
+
+        .request-item .request-meta {
+            font-size: 13px;
+            color: #4b5563;
+        }
+
+        .request-item .request-note {
+            margin: 10px 0;
+            color: #374151;
+        }
+
+        .request-item button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 8px 14px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .request-item button:hover {
+            background: #2563eb;
+        }
+
+        .request-item .status-paid {
+            color: #15803d;
+            font-weight: bold;
+        }
+
+        .request-item .status-pending {
+            color: #b45309;
+            font-weight: bold;
+        }
+
+        .request-item .status-processed {
+            color: #6b7280;
+            font-weight: bold;
+        }
+
+        .messages-section h2 {
+            color: #333;
+            margin-top: 0;
+        }
+
+        .message-item {
+            background: #f8f9fa;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            gap: 10px;
+        }
+
+        .message-content {
+            flex: 1;
+        }
+
+        .message-user {
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .message-text {
+            color: #333;
+            margin-bottom: 5px;
+            line-height: 1.4;
+        }
+
+        .message-time {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .message-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .message-actions button {
+            padding: 6px 12px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background 0.3s;
+        }
+
+        .message-actions button:hover {
+            background: #c0392b;
+        }
+
+        .message-actions button.ban {
+            background: #f39c12;
+        }
+
+        .message-actions button.ban:hover {
+            background: #d68910;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #999;
+            padding: 40px;
+        }
+
+        .banned-users-section {
+            background: #fff3cd;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #ffc107;
+        }
+
+        .banned-users-section h3 {
+            color: #856404;
+            margin-top: 0;
+        }
+
+        .banned-user-item {
+            background: white;
+            padding: 10px;
+            margin-bottom: 8px;
+            border-radius: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .banned-user-name {
+            font-weight: bold;
+            color: #e74c3c;
+        }
+
+        .unban-btn {
+            background: #27ae60;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background 0.3s;
+        }
+
+        .unban-btn:hover {
+            background: #229954;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #27ae60;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 6px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            display: none;
+            animation: slideIn 0.3s ease;
+            z-index: 1000;
+        }
+
+        .notification.error {
+            background: #e74c3c;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* ===== Alert pembayaran: muncul di admin saat ada request lunas ===== */
+        .payment-alert {
+            position: fixed;
+            right: 20px;
+            bottom: 20px;
+            width: min(360px, calc(100% - 40px));
+            background: #f6f1e3;
+            border: 2px solid #14110f;
+            border-left: 6px solid #ff3d7f;
+            border-radius: 4px;
+            box-shadow: 6px 7px 0 rgba(20, 17, 15, 0.25);
+            padding: 16px 16px 14px;
+            z-index: 1200;
+            display: none;
+        }
+
+        .payment-alert.visible {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        .payment-alert .pa-kicker {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: #b3265f;
+        }
+
+        .payment-alert .pa-song {
+            margin: 6px 0 4px;
+            font-size: 20px;
+            font-weight: 800;
+            line-height: 1.15;
+            color: #14110f;
+        }
+
+        .payment-alert .pa-meta {
+            margin-bottom: 10px;
+            font-size: 12px;
+            color: #4b5563;
+        }
+
+        .payment-alert .pa-note {
+            margin: 0 0 12px;
+            padding-left: 8px;
+            border-left: 3px solid #d9ff3f;
+            font-size: 13px;
+            color: #374151;
+        }
+
+        .payment-alert .pa-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding-top: 10px;
+            border-top: 1px dashed #cbd5e1;
+        }
+
+        .payment-alert label {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #14110f;
+            cursor: pointer;
+        }
+
+        .payment-alert input[type="checkbox"],
+        .request-item .request-started input {
+            width: 16px;
+            height: 16px;
+            accent-color: #15803d;
+            cursor: pointer;
+        }
+
+        .payment-alert .pa-close {
+            padding: 6px 10px;
+            border: none;
+            border-radius: 3px;
+            background: #14110f;
+            color: #f6f1e3;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .payment-alert .pa-close:hover {
+            background: #3a342d;
+        }
+
+        .request-item .request-started {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #111827;
+            cursor: pointer;
+        }
+
+        .request-item .started-yes {
+            color: #15803d;
+        }
+
+        .request-item .started-no {
+            color: #b45309;
+        }
+
+        /* ===================== TEMA DJAMOAN (HIJAU TUA) ===================== */
+        body {
+            background: linear-gradient(135deg, #065f46 0%, #022c22 100%);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+        }
+
+        .login-container { border-radius: 16px; }
+        .login-container h1 { color: #065f46; }
+        .login-container button {
+            background: #06c755;
+            border-radius: 10px;
+        }
+        .login-container button:hover { background: #05a648; }
+
+        .admin-header {
+            background: linear-gradient(135deg, #065f46, #022c22);
+            border-radius: 16px;
+        }
+        .admin-header h1 { color: #eafff5; }
+
+        .admin-controls button,
+        .admin-send-btn,
+        .pa-close { background: #06c755; border-radius: 10px; }
+
+        .stat-card { border-radius: 14px; }
+        .stat-card .value { color: #059669; }
+
+        .admin-requests-panel,
+        .admin-chat-panel,
+        .messages-section,
+        .admin-stats .stat-card { border-radius: 14px; }
+    </style>
+</head>
+<body>
+    <!-- LOGIN FORM -->
+    <div class="login-container" id="login-container">
+        <h1>🔐 Admin Djamoan</h1>
+        <input type="password" id="password-input" placeholder="Password admin Djamoan" />
+        <button type="button" onclick="loginAdmin()">Login</button>
+    </div>
+
+    <!-- ADMIN PANEL -->
+    <div id="admin-panel">
+        <div class="admin-header">
+            <h1>📊 Admin Djamoan</h1>
+            <button class="logout-btn" onclick="logoutAdmin()">Logout</button>
+        </div>
+
+        <!-- ALERT PEMBAYARAN -->
+        <div class="payment-alert" id="payment-alert" role="status" aria-live="polite">
+            <div class="pa-kicker">💸 Pembayaran masuk</div>
+            <div class="pa-song" id="pa-song">Judul lagu</div>
+            <div class="pa-meta" id="pa-meta">@user · Rp 0</div>
+            <p class="pa-note" id="pa-note">Catatan</p>
+            <div class="pa-actions">
+                <label>
+                    <input type="checkbox" id="pa-started" onchange="toggleAlertStarted()" />
+                    Lagu sudah dimulai
+                </label>
+                <button type="button" class="pa-close" onclick="hidePaymentAlert()">Tutup</button>
+            </div>
+        </div>
+
+        <!-- STATS -->
+        <div class="admin-stats">
+            <div class="stat-card">
+                <h3>Total Pesan</h3>
+                <div class="value" id="total-messages">0</div>
+            </div>
+            <div class="stat-card">
+                <h3>Total User</h3>
+                <div class="value" id="total-users">0</div>
+            </div>
+            <div class="stat-card">
+                <h3>Request Lagu</h3>
+                <div class="value" id="total-requests">0</div>
+            </div>
+            <div class="stat-card">
+                <h3>User Banned</h3>
+                <div class="value" id="total-banned">0</div>
+            </div>
+        </div>
+
+        <!-- BANNED USERS SECTION -->
+        <div class="banned-users-section" id="banned-users-section" style="display: none;">
+            <h3>⛔ User yang Di-Ban</h3>
+            <div id="banned-users-list"></div>
+        </div>
+
+        <!-- CONTROLS -->
+        <div class="admin-controls">
+            <button onclick="refreshData()">🔄 Refresh</button>
+            <button class="danger" onclick="clearAllMessages()">🗑️ Hapus Semua Pesan</button>
+        </div>
+
+        <!-- REQUEST LAGU -->
+        <div class="admin-requests-panel">
+            <h2>🎵 Request Lagu Berbayar</h2>
+            <div class="request-recap" id="request-recap"></div>
+            <div id="request-list">
+                <div class="empty-state">Tidak ada request lagu.</div>
+            </div>
+        </div>
+
+        <!-- ADMIN CHAT -->
+        <div class="admin-chat-panel">
+            <h2>✉️ Kirim Chat Admin</h2>
+            <textarea id="admin-message-input" rows="4" placeholder="Tulis pesan admin..."></textarea>
+            <button class="admin-send-btn" type="button" onclick="sendAdminMessage()">Kirim Pesan Admin</button>
+        </div>
+
+        <!-- SOUND NOTIFICATION SETTINGS -->
+        <div class="admin-chat-panel">
+            <h2>🔊 Sound Notifikasi Alert</h2>
+            <p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 12px;">Upload file audio custom untuk sound notifikasi request lagu</p>
+            <input type="file" id="sound-upload-input" accept="audio/*" style="margin-bottom: 10px; color: #cbd5e1;">
+            <button class="admin-send-btn" type="button" onclick="uploadCustomSound()">Upload Sound</button>
+            <div id="sound-upload-status" style="font-size: 0.85rem; color: #94a3b8; margin-top: 10px;">Status: Siap upload</div>
+        </div>
+
+        <!-- MESSAGES SECTION -->
+        <div class="messages-section">
+            <h2>💬 Daftar Pesan</h2>
+            <div id="messages-list">
+                <div class="empty-state">Loading...</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="notification" id="notification"></div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+
+        // Panel ini mengelola panggung Djamoan.
+        socket.emit('join_stage', 'djamoan');
+        let isLoggedIn = false;
+        let messageData = [];
+        let userData = new Set();
+        let bannedUsers = new Set();
+        let songRequests = [];
+
+        // Alert pembayaran yang sedang tampil, plus penanda supaya polling
+        // admin_data tiap 2 detik tidak memunculkannya lagi setelah ditutup.
+        let paymentAlertRequestId = null;
+        let paymentAlertShown = false;
+
+        function showPaymentAlert(item) {
+            if (!item) return;
+
+            paymentAlertRequestId = item.id;
+            paymentAlertShown = true;
+
+            const time = item.paidAt
+                ? new Date(item.paidAt).toLocaleTimeString('id-ID', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    timeZone: 'Asia/Jakarta'
+                })
+                : '';
+
+            document.getElementById('pa-song').textContent = item.song || 'Tanpa judul';
+            document.getElementById('pa-meta').textContent =
+                `@${item.username || '-'} · Rp ${Number(item.amount || 0).toLocaleString('id-ID')}${time ? ' · ' + time : ''}`;
+            document.getElementById('pa-note').textContent = item.note || 'Tidak ada catatan tambahan.';
+            document.getElementById('pa-started').checked = Boolean(item.startedAt);
+            document.getElementById('payment-alert').classList.add('visible');
+        }
+
+        function hidePaymentAlert() {
+            paymentAlertRequestId = null;
+            document.getElementById('payment-alert').classList.remove('visible');
+        }
+
+        function toggleAlertStarted() {
+            if (!paymentAlertRequestId) return;
+            socket.emit('admin_set_request_started', {
+                id: paymentAlertRequestId,
+                started: document.getElementById('pa-started').checked
+            });
+        }
+
+        function toggleRequestStarted(requestId, started) {
+            socket.emit('admin_set_request_started', { id: requestId, started });
+        }
+
+        // Request lunas yang belum ditandai mulai tetap bisa dilihat walau
+        // admin membuka panel setelah notifikasinya lewat.
+        socket.on('song_request_alert', (data) => {
+            if (!isLoggedIn) return;
+            showPaymentAlert(data);
+        });
+
+        socket.on('connect', () => {
+            console.log('Socket.io admin connected:', socket.id);
+            showNotification('Koneksi admin berhasil.', 'success');
+        });
+
+        socket.on('disconnect', (reason) => {
+            console.warn('Socket.io admin disconnected:', reason);
+            if (isLoggedIn) {
+                showNotification('Koneksi terputus. Reload halaman.', 'error');
+            }
+        });
+
+        socket.on('connect_error', (error) => {
+            console.error('Socket.io admin connect error:', error);
+            showNotification('Gagal koneksi admin. Coba reload halaman.', 'error');
+        });
+
+        function loginAdmin() {
+            const passwordInput = document.getElementById('password-input');
+            const password = passwordInput.value.trim();
+
+            if (!password) {
+                showNotification('Masukkan password terlebih dahulu', 'error');
+                return;
+            }
+
+            socket.emit('admin_login', { password });
+        }
+
+        function logoutAdmin() {
+            isLoggedIn = false;
+            localStorage.removeItem('admin_logged_in');
+            document.getElementById('login-container').style.display = 'flex';
+            document.getElementById('admin-panel').style.display = 'none';
+            document.getElementById('password-input').value = '';
+            showNotification('Logout berhasil!', 'success');
+        }
+
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = 'notification ' + (type === 'error' ? 'error' : '');
+            notification.style.display = 'block';
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 3000);
+        }
+
+        function requestAdminData() {
+            socket.emit('get_admin_data', {});
+        }
+
+        function uploadCustomSound() {
+            const fileInput = document.getElementById('sound-upload-input');
+            const file = fileInput.files[0];
+            const statusDiv = document.getElementById('sound-upload-status');
+
+            if (!file) {
+                showNotification('Pilih file audio terlebih dahulu', 'error');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const soundData = event.target.result;
+                localStorage.setItem('customNotificationSound', soundData);
+                
+                statusDiv.innerHTML = `✅ Sound berhasil diupload: <strong>${file.name}</strong>`;
+                statusDiv.style.color = '#10b981';
+                
+                showNotification(`Sound updated: ${file.name}`, 'success');
+                fileInput.value = '';
+            };
+
+            reader.onerror = () => {
+                showNotification('Gagal membaca file', 'error');
+                statusDiv.innerHTML = '❌ Gagal upload sound';
+                statusDiv.style.color = '#e74c3c';
+            };
+
+            reader.readAsDataURL(file);
+        }
+
+        function refreshData() {
+            if (!isLoggedIn) return;
+            requestAdminData();
+            showNotification('Data diperbarui!', 'success');
+        }
+
+        function deleteMessage(index) {
+            if (confirm('Hapus pesan ini?')) {
+                socket.emit('admin_delete_message', { index });
+            }
+        }
+
+        function banUser(username) {
+            if (confirm(`Ban user "${username}"?`)) {
+                socket.emit('admin_ban_user', { username });
+            }
+        }
+
+        function unbanUser(username) {
+            socket.emit('admin_unban_user', { username });
+        }
+
+        function clearAllMessages() {
+            if (confirm('Yakin hapus SEMUA pesan? Tindakan ini tidak bisa dibatalkan!')) {
+                if (confirm('Pastikan lagi!')) {
+                    socket.emit('admin_clear_all_messages', {});
+                }
+            }
+        }
+
+        function sendAdminMessage() {
+            const adminInput = document.getElementById('admin-message-input');
+            const text = adminInput.value.trim();
+
+            if (!text) {
+                showNotification('Tulis pesan admin terlebih dahulu.', 'error');
+                return;
+            }
+
+            socket.emit('new_message', {
+                admin: true,
+                text,
+                agree: true
+            });
+        }
+
+        socket.on('send_success', () => {
+            const adminInput = document.getElementById('admin-message-input');
+            adminInput.value = '';
+            showNotification('Pesan admin terkirim!', 'success');
+        });
+
+        socket.on('admin_login_success', () => {
+            isLoggedIn = true;
+            localStorage.setItem('admin_logged_in', 'true');
+            document.getElementById('login-container').style.display = 'none';
+            document.getElementById('admin-panel').style.display = 'block';
+            document.getElementById('password-input').value = '';
+            showNotification('Login berhasil!', 'success');
+            requestAdminData();
+        });
+
+        socket.on('admin_login_failed', () => {
+            showNotification('Password salah!', 'error');
+            document.getElementById('password-input').value = '';
+        });
+
+        socket.on('admin_forbidden', () => {
+            isLoggedIn = false;
+            localStorage.removeItem('admin_logged_in');
+            document.getElementById('login-container').style.display = 'flex';
+            document.getElementById('admin-panel').style.display = 'none';
+            showNotification('Akses tidak diizinkan. Silakan login kembali.', 'error');
+        });
+
+        socket.on('send_success', () => {
+            // fallback in case admin sends via new_message
+            const adminInput = document.getElementById('admin-message-input');
+            if (adminInput) {
+                adminInput.value = '';
+            }
+            showNotification('Pesan admin terkirim!', 'success');
+        });
+
+        socket.on('admin_data', (data) => {
+            messageData = data.messages || [];
+            userData = new Set(data.users || []);
+            bannedUsers = new Set(data.banned_users || []);
+            songRequests = data.song_requests || [];
+
+            // Update stats
+            document.getElementById('total-messages').textContent = messageData.length;
+            document.getElementById('total-users').textContent = userData.size;
+            document.getElementById('total-requests').textContent = songRequests.length;
+            document.getElementById('total-banned').textContent = bannedUsers.size;
+
+            // Render messages
+            renderMessages();
+            renderBannedUsers();
+            renderSongRequests();
+            syncPaymentAlert();
+        });
+
+        // Samakan isi alert dengan data terbaru, dan tampilkan sekali request
+        // lunas yang belum dimulai kalau alert-nya belum pernah muncul.
+        function syncPaymentAlert() {
+            if (paymentAlertRequestId) {
+                const current = songRequests.find(item => item.id === paymentAlertRequestId);
+
+                if (!current || current.status === 'failed') {
+                    hidePaymentAlert();
+                    return;
+                }
+
+                document.getElementById('pa-started').checked = Boolean(current.startedAt);
+                if (current.status !== 'paid' && current.status !== 'processed') hidePaymentAlert();
+                return;
+            }
+
+            if (paymentAlertShown) return;
+
+            const waiting = songRequests.filter(item =>
+                (item.status === 'paid' || item.status === 'processed') && !item.startedAt
+            );
+
+            if (waiting.length > 0) {
+                showPaymentAlert(waiting[waiting.length - 1]);
+            }
+        }
+
+        socket.on('admin_request_update', (data) => {
+            songRequests = data.song_requests || [];
+            renderSongRequests();
+        });
+
+        function renderMessages() {
+            const messagesList = document.getElementById('messages-list');
+
+            if (messageData.length === 0) {
+                messagesList.innerHTML = '<div class="empty-state">Tidak ada pesan</div>';
+                return;
+            }
+
+            messagesList.innerHTML = messageData
+                .map((msg, index) => `
+                    <div class="message-item">
+                        <div class="message-content">
+                            <div class="message-user">@${msg.username}</div>
+                            <div class="message-text">${msg.text}</div>
+                            <div class="message-time">${msg.time}</div>
+                        </div>
+                        <div class="message-actions">
+                            <button onclick="deleteMessage(${index})">Hapus</button>
+                            <button class="ban" onclick="banUser('${msg.username}')">Ban</button>
+                        </div>
+                    </div>
+                `)
+                .join('');
+        }
+
+        function renderBannedUsers() {
+            const section = document.getElementById('banned-users-section');
+            const list = document.getElementById('banned-users-list');
+
+            if (bannedUsers.size === 0) {
+                section.style.display = 'none';
+                return;
+            }
+
+            section.style.display = 'block';
+            list.innerHTML = Array.from(bannedUsers)
+                .map(user => `
+                    <div class="banned-user-item">
+                        <span class="banned-user-name">${user}</span>
+                        <button class="unban-btn" onclick="unbanUser('${user}')">Unban</button>
+                    </div>
+                `)
+                .join('');
+        }
+
+        function requestNet(request) {
+            const net = Number(request.kaseraNet);
+            if (Number.isFinite(net) && net > 0) return net;
+            const fee = Number(request.kaseraFee);
+            const gross = Number(request.amount) || 0;
+            return Math.max(0, gross - (Number.isFinite(fee) ? fee : 0));
+        }
+
+        function renderRequestRecap(paidRequests) {
+            const recap = document.getElementById('request-recap');
+            const rupiah = (value) => 'Rp ' + Number(value || 0).toLocaleString('id-ID');
+            const sum = (key) => paidRequests.reduce((total, item) => total + Number(item[key] || 0), 0);
+
+            const totalGross = sum('amount');
+            const totalFee = sum('kaseraFee');
+            const totalNet = paidRequests.reduce((total, item) => total + requestNet(item), 0);
+            const started = paidRequests.filter(item => item.startedAt).length;
+
+            recap.innerHTML = `
+                <div class="recap-grid">
+                    <div class="recap-cell">
+                        <span>Lagu lunas</span>
+                        <strong>${paidRequests.length}</strong>
+                        <small>${started} sudah dimulai · ${paidRequests.length - started} belum</small>
+                    </div>
+                    <div class="recap-cell">
+                        <span>Dibayar pembeli</span>
+                        <strong>${rupiah(totalGross)}</strong>
+                        <small>Total QRIS, termasuk fee</small>
+                    </div>
+                    <div class="recap-cell">
+                        <span>Fee Kasera</span>
+                        <strong>${rupiah(totalFee)}</strong>
+                        <small>0,7% + Rp 250 per transaksi</small>
+                    </div>
+                    <div class="recap-cell recap-net">
+                        <span>Masuk ke kita</span>
+                        <strong>${rupiah(totalNet)}</strong>
+                        <small>Setelah fee dipotong</small>
+                    </div>
+                </div>
+                <p class="recap-note">Riwayat tersimpan di server dan tetap ada setelah restart.</p>
+            `;
+        }
+
+        function renderSongRequests() {
+            const list = document.getElementById('request-list');
+            const paidRequests = (songRequests || []).filter(
+                request => request.status === 'paid' || request.status === 'processed'
+            );
+
+            renderRequestRecap(paidRequests);
+
+            if (!songRequests || songRequests.length === 0) {
+                list.innerHTML = '<div class="empty-state">Tidak ada request lagu.</div>';
+                return;
+            }
+
+            list.innerHTML = songRequests
+                .map(request => {
+                    const statusClass = request.status === 'paid' ? 'status-paid' : request.status === 'processed' ? 'status-processed' : 'status-pending';
+                    const isPaid = request.status === 'paid' || request.status === 'processed';
+                    const gross = Number(request.amount) || 0;
+                    const fee = Number(request.kaseraFee);
+                    const net = requestNet(request);
+                    const base = Number(request.baseAmount) || Math.max(0, gross - (Number.isFinite(fee) ? fee : 0));
+                    const moneyLine = isPaid
+                        ? `<div class="request-money">Pokok Rp ${base.toLocaleString('id-ID')} · fee ${Number.isFinite(fee) ? 'Rp ' + fee.toLocaleString('id-ID') : '-'} · masuk Rp ${net.toLocaleString('id-ID')}</div>`
+                        : '';
+                    return `
+                        <div class="request-item">
+                            <div class="request-header">
+                                <div class="request-title">${request.song} oleh ${request.username}</div>
+                                <div class="request-meta ${statusClass}">${request.status.toUpperCase()}</div>
+                            </div>
+                            <div class="request-meta">Rp ${gross.toLocaleString('id-ID')} • ${new Date(request.createdAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })}</div>
+                            ${moneyLine}
+                            <div class="request-note">${request.note || 'Tidak ada catatan tambahan.'}</div>
+                            ${isPaid ? `
+                            <label class="request-started">
+                                <input type="checkbox" ${request.startedAt ? 'checked' : ''}
+                                       onchange="toggleRequestStarted('${request.id}', this.checked)" />
+                                <span class="${request.startedAt ? 'started-yes' : 'started-no'}">${request.startedAt ? 'Lagu sudah dimulai' : 'Belum dimulai'}</span>
+                            </label>` : ''}
+                            ${request.status === 'paid' ? `<button onclick="markRequestDone('${request.id}')">Tandai Selesai</button>` : ''}
+                        </div>
+                    `;
+                })
+                .join('');
+        }
+
+        function markRequestDone(requestId) {
+            if (!confirm('Tandai request ini selesai?')) return;
+            socket.emit('admin_mark_request_done', { id: requestId });
+        }
+
+        // Check if already logged in
+        window.addEventListener('load', () => {
+            if (localStorage.getItem('admin_logged_in') === 'true') {
+                document.getElementById('login-container').style.display = 'none';
+                document.getElementById('admin-panel').style.display = 'block';
+                requestAdminData();
+                isLoggedIn = true;
+            }
+        });
+
+        // Update data setiap 2 detik
+        setInterval(() => {
+            if (isLoggedIn) {
+                requestAdminData();
+            }
+        }, 2000);
+    </script>
+</body>
+</html>

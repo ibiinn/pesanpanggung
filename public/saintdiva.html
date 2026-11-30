@@ -253,12 +253,31 @@
             position: relative;
             padding: 1.35rem 1.25rem 0.9rem;
             border-radius: 0.75rem;
+            /* Semua garis/isi tetap di dalam bubble. */
             overflow: hidden;
         }
 
+        /* Request lagu: kartu khusus, jelas beda dari chat biasa. */
         .msg-card.msg-request .msg-bubble {
-            background: linear-gradient(160deg, rgba(32, 44, 51, 0.97), rgba(11, 11, 13, 0.97));
-            border: 1px solid rgba(212, 175, 55, 0.4);
+            background:
+                radial-gradient(120% 90% at 0% 0%, rgba(212, 175, 55, 0.22), transparent 65%),
+                linear-gradient(160deg, rgba(48, 38, 12, 0.98), rgba(12, 10, 5, 0.99));
+            border: 1px solid rgba(212, 175, 55, 0.7);
+            box-shadow:
+                0 0 0 1px rgba(212, 175, 55, 0.18),
+                0 14px 30px -16px rgba(212, 175, 55, 0.65);
+            padding-right: 3rem;
+        }
+
+        .msg-card.msg-request .msg-request-title {
+            font-size: 1.12em;
+            color: #f8ecc2;
+            letter-spacing: 0.01em;
+        }
+
+        .msg-card.msg-request .msg-request-note {
+            border-top-color: rgba(212, 175, 55, 0.35);
+            color: rgba(248, 236, 194, 0.72);
         }
 
         .msg-card.msg-request .msg-bubble::before,
@@ -272,11 +291,48 @@
             background: linear-gradient(90deg, var(--gold), #f3e3a8);
         }
 
+        /* Stiker maskot khusus kartu Request Lagu (bukan pesan lain). */
+        .msg-card.msg-request .msg-bubble,
+        .msg-card.msg-test .msg-bubble {
+            position: relative;
+            padding-right: 3rem;
+        }
+
+        .msg-card.msg-test .msg-bubble {
+            background:
+                radial-gradient(120% 90% at 0% 0%, rgba(212, 175, 55, 0.12), transparent 65%),
+                linear-gradient(160deg, rgba(38, 32, 16, 0.98), rgba(12, 10, 5, 0.99));
+            border: 1px dashed rgba(212, 175, 55, 0.55);
+        }
+
+        .msg-sticker {
+            position: absolute;
+            top: 0.45rem;
+            right: 0.5rem;
+            width: clamp(38px, 4.6vh, 50px);
+            height: clamp(38px, 4.6vh, 50px);
+            transform: rotate(-6deg);
+            pointer-events: none;
+            filter: drop-shadow(0 0.25rem 0.4rem rgba(0, 0, 0, 0.45));
+        }
+
+        .msg-sticker svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+            overflow: visible;
+        }
+
         .msg-card.msg-request .msg-tag {
             margin-bottom: 0.75rem;
+            padding: 0.22rem 0.6rem;
             background: var(--gold);
             border-color: var(--gold);
+            border-radius: 0.3rem;
             color: #14110f;
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            box-shadow: 0 4px 12px -4px rgba(212, 175, 55, 0.8);
         }
 
         .msg-request-title {
@@ -464,12 +520,105 @@
             text-transform: uppercase;
         }
 
+        .screen-topbar .topbar-meta {
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+        }
+
         .screen-topbar .conn-status {
             color: var(--muted);
             font-family: var(--mono);
             font-size: 0.62rem;
             letter-spacing: 0.08em;
             text-transform: uppercase;
+        }
+
+        /* Jumlah penonton online, ikut terlihat di panggung. */
+        .viewer-count {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.2rem 0.55rem;
+            border-radius: 999px;
+            border: 1px solid var(--line);
+            background: rgba(11, 11, 13, 0.8);
+            color: var(--muted);
+            font-family: var(--mono);
+            font-size: 0.66rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+        }
+
+        .viewer-count svg {
+            width: 0.8rem;
+            height: 0.8rem;
+            flex-shrink: 0;
+            opacity: 0.85;
+        }
+
+        .viewer-count strong {
+            color: var(--text);
+            font-weight: 800;
+        }
+
+        /* ===================== REAKSI EMOJI ===================== */
+        .reaction-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .reaction {
+            position: absolute;
+            bottom: 4vh;
+            font-size: clamp(1.9rem, 4.2vh, 3rem);
+            line-height: 1;
+            filter: drop-shadow(0 0.45rem 0.9rem rgba(0, 0, 0, 0.5));
+            animation: reaction-float 3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            will-change: transform, opacity;
+        }
+
+        @keyframes reaction-float {
+            0% { opacity: 0; transform: translate3d(0, 2vh, 0) scale(0.6); }
+            12% { opacity: 1; transform: translate3d(0, 0, 0) scale(1.08); }
+            100% { opacity: 0; transform: translate3d(var(--drift, 0), -58vh, 0) scale(0.95); }
+        }
+
+        .msg-emoji {
+            display: inline-block;
+            margin-right: 0.35rem;
+            font-size: 1.35em;
+            line-height: 1;
+            vertical-align: -0.12em;
+        }
+
+        /* Ledakan emoji saat ramai: banyak penonton klik berdekatan. */
+        .burst {
+            position: absolute;
+            width: 0;
+            height: 0;
+            pointer-events: none;
+            z-index: 45;
+        }
+
+        .burst-emoji {
+            position: absolute;
+            left: 0;
+            top: 0;
+            font-size: clamp(1.5rem, 3.4vh, 2.4rem);
+            line-height: 1;
+            will-change: transform, opacity;
+            filter: drop-shadow(0 0.4rem 0.8rem rgba(0, 0, 0, 0.45));
+            animation: burst-fly 1.15s cubic-bezier(0.18, 0.85, 0.32, 1) forwards;
+        }
+
+        @keyframes burst-fly {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3) rotate(0deg); }
+            10% { opacity: 1; transform: translate(-50%, -50%) scale(1.15) rotate(0deg); }
+            100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.9) rotate(var(--rot)); }
         }
 
         /* Status koneksi nyata: warna titik mengikuti state socket. */
@@ -510,7 +659,9 @@
             .live-dot {
                 animation: none !important;
             }
+
         }
+
 
         /* ===================== MOBILE ===================== */
         @media (max-width: 720px) {
@@ -526,6 +677,10 @@
 
             .screen-topbar {
                 margin-bottom: 0.25rem;
+            }
+
+            .viewer-label {
+                display: none;
             }
 
             #message-container {
@@ -609,7 +764,18 @@
                 <span id="conn-label">MENYAMBUNG</span>
             </div>
             <span class="stage-mark" aria-hidden="true">Saintdiva</span>
-            <span class="conn-status" id="conn-status">Menghubungkan...</span>
+            <div class="topbar-meta">
+                <span class="viewer-count" title="Penonton online">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12Z" />
+                        <circle cx="12" cy="12" r="3" />
+                    </svg>
+                    <strong id="viewer-count">0</strong>
+                    <span class="viewer-label">penonton</span>
+                </span>
+                <span class="conn-status" id="conn-status">Menghubungkan...</span>
+            </div>
         </header>
 
         <p class="conn-banner" id="conn-banner" role="status" hidden>
@@ -624,6 +790,9 @@
         </div>
     </main>
 
+
+    <div class="reaction-layer" id="reaction-layer" aria-hidden="true"></div>
+
    <script src="/socket.io/socket.io.js"></script>
 
     <script>
@@ -632,9 +801,94 @@
         const connLabel = document.getElementById('conn-label');
         const connStatus = document.getElementById('conn-status');
         const connBanner = document.getElementById('conn-banner');
+        const viewerCountEl = document.getElementById('viewer-count');
+        const reactionLayer = document.getElementById('reaction-layer');
+
+        // Panggung mendaftar sebagai "stage" agar tidak ikut dihitung penonton.
+        socket.emit('register_role', 'stage');
+
+        socket.on('viewer_count', (data) => {
+            if (!viewerCountEl) return;
+            viewerCountEl.textContent = String((data && data.count) || 0);
+        });
+
+        // Reaksi emoji melayang seperti reaksi di Zoom call.
+        function floatEmoji(emoji) {
+            const el = document.createElement('span');
+            el.className = 'reaction';
+            el.textContent = emoji;
+            el.style.left = (12 + Math.random() * 76) + '%';
+            el.style.setProperty('--drift', ((Math.random() * 14) - 7).toFixed(1) + 'vw');
+            el.addEventListener('animationend', () => el.remove());
+            reactionLayer.append(el);
+        }
+
+        // Kalau banyak penonton klik dalam waktu berdekatan, emoji "meledak"
+        // menyebar dari satu titik seperti reaksi rame di Zoom call.
+        function burstEmoji(emoji) {
+            const burst = document.createElement('div');
+            burst.className = 'burst';
+            burst.style.left = (30 + Math.random() * 40) + '%';
+            burst.style.top = (35 + Math.random() * 30) + '%';
+
+            const total = 18;
+            for (let i = 0; i < total; i += 1) {
+                const angle = (Math.PI * 2 * i) / total + Math.random() * 0.45;
+                const distance = 12 + Math.random() * 16; // dalam vh
+
+                const el = document.createElement('span');
+                el.className = 'burst-emoji';
+                el.textContent = emoji;
+                el.style.setProperty('--dx', (Math.cos(angle) * distance).toFixed(1) + 'vh');
+                el.style.setProperty('--dy', (Math.sin(angle) * distance).toFixed(1) + 'vh');
+                el.style.setProperty('--rot', (Math.random() * 180 - 90).toFixed(0) + 'deg');
+                el.style.animationDelay = (Math.random() * 0.12).toFixed(2) + 's';
+                burst.append(el);
+            }
+
+            reactionLayer.append(burst);
+            setTimeout(() => burst.remove(), 1800);
+        }
+
+        const BURST_WINDOW = 2000;   // rentang waktu yang dihitung (ms)
+        const BURST_THRESHOLD = 5;   // jumlah klik untuk memicu ledakan
+        const BURST_COOLDOWN = 2600; // jeda antar ledakan (ms)
+        const recentReactions = [];
+        let burstReadyAt = 0;
+
+        socket.on('emoji_reaction', (data) => {
+            if (!reactionLayer || !data || !data.emoji) return;
+
+            floatEmoji(data.emoji);
+
+            const now = Date.now();
+            recentReactions.push(now);
+            while (recentReactions.length && now - recentReactions[0] > BURST_WINDOW) {
+                recentReactions.shift();
+            }
+
+            if (recentReactions.length >= BURST_THRESHOLD && now >= burstReadyAt) {
+                burstReadyAt = now + BURST_COOLDOWN;
+                recentReactions.length = 0;
+                burstEmoji(data.emoji);
+            }
+        });
 
         let lastMessageCount = 0;
         let hasConnected = false;
+
+        // Pratinjau lokal: buka /saintdiva?contoh=request untuk melihat contoh
+        // kartu Request Lagu (hanya tampil di layar ini, tidak masuk wall).
+        const PREVIEW_REQUEST = new URLSearchParams(location.search).get('contoh') === 'request'
+            ? {
+                username: 'Contoh Penonton',
+                text: 'Request lagu: Lagu Favorit',
+                type: 'request',
+                song: 'Lagu Favorit',
+                note: 'Contoh tampilan kartu request — tidak masuk ke wall.',
+                time: '00:00'
+            }
+            : null;
 
         // Status koneksi yang sebenarnya, bukan label statis.
         function setConnection(state) {
@@ -676,6 +930,25 @@
             }[char]));
         }
 
+        // Stiker maskot emas: hanya ditempel di kartu Request Lagu.
+        const REQUEST_STICKER = `
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+                <g paint-order="stroke" stroke="#ffffff" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+                    <ellipse cx="60" cy="86" rx="25" ry="20" fill="#d4af37" />
+                    <circle cx="60" cy="58" r="30" fill="#f2c94c" />
+                    <path d="M31 48q29 -28 58 0" fill="none" stroke="#14110f" stroke-width="7" />
+                    <rect x="22" y="44" width="13" height="19" rx="6.5" fill="#14110f" />
+                    <rect x="85" y="44" width="13" height="19" rx="6.5" fill="#14110f" />
+                </g>
+                <circle cx="50" cy="54" r="4.2" fill="#14110f" />
+                <circle cx="70" cy="54" r="4.2" fill="#14110f" />
+                <circle cx="51.4" cy="52.6" r="1.3" fill="#ffffff" />
+                <circle cx="71.4" cy="52.6" r="1.3" fill="#ffffff" />
+                <path d="M55 66q5 6 10 0" fill="none" stroke="#14110f" stroke-width="2.6" stroke-linecap="round" />
+                <circle cx="41" cy="62" r="4.6" fill="#d4af37" opacity="0.85" />
+                <circle cx="79" cy="62" r="4.6" fill="#d4af37" opacity="0.85" />
+            </svg>`;
+
         // =====================
         // WHATSAPP NAME COLORS
         // =====================
@@ -705,6 +978,9 @@
         // RENDER — WhatsApp Group Style
         // =====================
         function render(msgs) {
+            msgs = Array.isArray(msgs) ? msgs.slice() : [];
+            if (PREVIEW_REQUEST) msgs.push(PREVIEW_REQUEST);
+
             container.innerHTML = '';
 
             if (!msgs || msgs.length === 0) {
@@ -791,11 +1067,12 @@
                             ${escapeHtml(msg.username)}
                         </span>
                         <div class="msg-bubble">
-                            ${msg.type === 'request' ? '<span class="msg-tag">REQUEST LAGU</span>' : (msg.type === 'test' ? '<span class="msg-tag msg-tag-test">TES ALERT</span>' : '')}
+                            ${msg.type === 'request' ? '<span class="msg-tag">🎵 REQUEST LAGU</span>' : (msg.type === 'test' ? '<span class="msg-tag msg-tag-test">TES ALERT</span>' : '')}
+                            ${(msg.type === 'request' || msg.type === 'test') ? `<span class="msg-sticker">${REQUEST_STICKER}</span>` : ''}
                             ${(msg.type === 'request' || msg.type === 'test')
                                 ? `<div class="msg-request-title">${escapeHtml(msg.song || msg.text)}</div>
                                    ${msg.note ? `<div class="msg-request-note">${escapeHtml(msg.note)}</div>` : ''}`
-                                : `<div class="msg-text">${escapeHtml(msg.text)}</div>`}
+                                : `<div class="msg-text">${msg.emoji ? `<span class="msg-emoji">${escapeHtml(msg.emoji)}</span>` : ''}${escapeHtml(msg.text)}</div>`}
                             <div class="msg-footer">
                                 ${isAdmin ? '<span class="msg-check">✓✓</span>' : ''}
                                 <span class="msg-time">${escapeHtml(msg.time)} WIB</span>

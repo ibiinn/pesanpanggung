@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kirim Pesan · Djamoan</title>
+    <style>
+        /* ===================== TEMA: LINE CHAT ===================== */
+        :root {
+            --line: #06c755;
+            --line-dark: #05a648;
+            --line-soft: #d7f5e3;
+            --chat-bg: #e9f1f5;
+            --ink: #1f2226;
+            --muted: #7b8794;
+            --line-border: #e3e9ee;
+            --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+            --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: var(--chat-bg);
+            color: var(--ink);
+            font-family: var(--sans);
+        }
+
+        /* ===================== HEADER HIJAU ===================== */
+        .head {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 18px;
+            background: linear-gradient(180deg, var(--line), var(--line-dark));
+            color: #fff;
+            box-shadow: 0 1px 6px rgba(0, 0, 0, 0.12);
+        }
+
+        .head a {
+            color: #fff;
+            text-decoration: none;
+            font-size: 1.15rem;
+            line-height: 1;
+            opacity: 0.9;
+        }
+
+        .head h1 {
+            margin: 0;
+            font-size: 1.05rem;
+            font-weight: 700;
+            letter-spacing: 0.01em;
+        }
+
+        .head p {
+            margin: 2px 0 0;
+            font-size: 0.68rem;
+            opacity: 0.85;
+        }
+
+        .head-meta {
+            margin-left: auto;
+            font-family: var(--mono);
+            font-size: 0.58rem;
+            letter-spacing: 0.08em;
+            padding: 4px 8px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.18);
+        }
+
+        /* ===================== KARTU FORM ===================== */
+        .main {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            padding: 22px 16px 40px;
+        }
+
+        form { width: 100%; max-width: 440px; }
+
+        .card {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            padding: 22px 20px;
+            border-radius: 14px;
+            background: #fff;
+            box-shadow: 0 1px 3px rgba(28, 43, 55, 0.12);
+        }
+
+        .field { display: flex; flex-direction: column; gap: 7px; }
+
+        .field label {
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--muted);
+            letter-spacing: 0.02em;
+        }
+
+        input[type="text"],
+        textarea {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--line-border);
+            background: #f7f9fa;
+            color: var(--ink);
+            font-family: inherit;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.16s ease, background 0.16s ease;
+        }
+
+        input[type="text"]:focus,
+        textarea:focus {
+            border-color: var(--line);
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(6, 199, 85, 0.12);
+        }
+
+        textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
+
+        .hint {
+            font-size: 0.68rem;
+            color: var(--muted);
+            line-height: 1.5;
+        }
+
+        .emoji-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .emoji-choice {
+            width: 42px;
+            height: 42px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            line-height: 1;
+            border-radius: 12px;
+            background: #f7f9fa;
+            border: 1px solid var(--line-border);
+            cursor: pointer;
+            transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+        }
+
+        .emoji-choice:hover { border-color: var(--line); transform: translateY(-1px); }
+
+        .emoji-choice[aria-pressed="true"] {
+            background: var(--line-soft);
+            border-color: var(--line);
+        }
+
+        .emoji-choice.is-sent { animation: emoji-pop 0.35s ease-out; }
+
+        @keyframes emoji-pop {
+            0% { transform: scale(1); }
+            40% { transform: scale(1.18); }
+            100% { transform: scale(1); }
+        }
+
+        .agree {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 12px 14px;
+            border-radius: 10px;
+            background: #f2f6f8;
+        }
+
+        .agree input { display: none; }
+
+        .agree .box {
+            flex: 0 0 auto;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            border: 1.5px solid #c3ced6;
+            background: #fff;
+            font-size: 0.72rem;
+            color: transparent;
+            cursor: pointer;
+        }
+
+        .agree input:checked + .box {
+            background: var(--line);
+            border-color: var(--line);
+            color: #fff;
+        }
+
+        .agree p {
+            margin: 0;
+            font-size: 0.76rem;
+            line-height: 1.55;
+            color: #5b6773;
+        }
+
+        button[type="submit"] {
+            width: 100%;
+            padding: 14px 18px;
+            border: none;
+            border-radius: 10px;
+            background: var(--line);
+            color: #fff;
+            font-family: inherit;
+            font-size: 0.92rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.16s ease, opacity 0.16s ease;
+        }
+
+        button[type="submit"]:hover { background: var(--line-dark); }
+
+        /* Tombol aksi di bawah form: request lagu + kembali ke beranda. */
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 4px;
+        }
+
+        .action-btn {
+            flex: 1 1 160px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 16px;
+            border-radius: 10px;
+            border: 1px solid #e3e9ee;
+            background: #f7f9fa;
+            color: #414c56;
+            font-family: inherit;
+            font-size: 0.84rem;
+            font-weight: 700;
+            text-decoration: none;
+            transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+        }
+
+        .action-btn:hover { border-color: var(--line); color: #04713a; }
+
+        .action-btn.is-outline {
+            border-color: var(--line);
+            color: #04713a;
+            background: #fff;
+        }
+
+        .action-btn.is-outline:hover { background: #f0fbf4; }
+
+        .action-btn:focus-visible { outline: 2px solid var(--line); outline-offset: 2px; }
+
+        a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible {
+            outline: 2px solid var(--line);
+            outline-offset: 2px;
+        }
+
+        @media (max-width: 420px) {
+            .main { padding: 16px 12px 32px; }
+            .card { padding: 18px 16px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .emoji-choice.is-sent { animation: none; }
+        }
+    </style>
+</head>
+<body>
+    <header class="head">
+        <div>
+            <h1>Kirim pesan</h1>
+            <p>Djamoan · langsung tampil di panggung</p>
+        </div>
+        <span class="head-meta">DJAMOAN</span>
+    </header>
+
+    <main class="main">
+        <form id="f">
+            <div class="card">
+                <div class="field">
+                    <label for="u">Nama panggilan</label>
+                    <input id="u" type="text" placeholder="Username (maks 10 karakter)" maxlength="10" required>
+                    <span class="hint">Nama terkunci setelah pesan pertama terkirim.</span>
+                </div>
+
+                <div class="field">
+                    <label for="i">Pesan</label>
+                    <textarea id="i" placeholder="Tulis pesanmu untuk panggung…" required maxlength=""></textarea>
+                    <span class="hint">Maksimal 20 kata, tanpa kata kasar.</span>
+                </div>
+
+                <div class="field">
+                    <label>Emoticon <span style="font-weight:400;">(opsional)</span></label>
+                    <div class="emoji-row" role="group" aria-label="Pilih emoticon untuk pesanmu">
+                        <button type="button" class="emoji-choice" data-emoji="❤️" aria-pressed="false" aria-label="Hati">❤️</button>
+                        <button type="button" class="emoji-choice" data-emoji="😂" aria-pressed="false" aria-label="Tertawa">😂</button>
+                        <button type="button" class="emoji-choice" data-emoji="🔥" aria-pressed="false" aria-label="Keren">🔥</button>
+                        <button type="button" class="emoji-choice" data-emoji="👏" aria-pressed="false" aria-label="Tepuk tangan">👏</button>
+                        <button type="button" class="emoji-choice" data-emoji="🎉" aria-pressed="false" aria-label="Sorak">🎉</button>
+                        <button type="button" class="emoji-choice" data-emoji="😮" aria-pressed="false" aria-label="Kaget">😮</button>
+                    </div>
+                    <span class="hint">Klik emoticon untuk langsung muncul di panggung Djamoan.</span>
+                </div>
+
+                <label class="agree">
+                    <input type="checkbox" id="agree">
+                    <span class="box" aria-hidden="true">✓</span>
+                    <p>Saya bertanggung jawab atas pesan yang saya tampilkan di layar dan tidak memakai kata yang tidak pantas.</p>
+                </label>
+
+                <button type="submit">Kirim sekarang</button>
+
+                <div class="actions">
+                    <a class="action-btn" href="/">Kembali ke beranda</a>
+                    <a class="action-btn is-outline" href="/djamoan/request">Request lagu</a>
+                </div>
+            </div>
+        </form>
+    </main>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        const form = document.getElementById('f');
+        const inputUser = document.getElementById('u');
+        const inputMsg = document.getElementById('i');
+        const agree = document.getElementById('agree');
+        const btn = document.querySelector("button[type='submit']");
+
+        // Wall & reaksi halaman ini khusus Djamoan.
+        socket.emit('join_stage', 'djamoan');
+
+        socket.on('disconnect', () => {
+            alert('Koneksi terputus. Reload halaman sebelum mengirim pesan.');
+        });
+
+        socket.on('connect_error', () => {
+            alert('Tidak dapat terhubung ke server. Pastikan server berjalan.');
+        });
+
+        let selectedEmoji = null;
+        const emojiButtons = Array.from(document.querySelectorAll('.emoji-choice'));
+
+        emojiButtons.forEach((button) => {
+            button.addEventListener('click', () => {
+                const value = button.dataset.emoji;
+
+                socket.emit('send_reaction', { emoji: value });
+
+                button.classList.remove('is-sent');
+                void button.offsetWidth;
+                button.classList.add('is-sent');
+                setTimeout(() => button.classList.remove('is-sent'), 400);
+
+                selectedEmoji = selectedEmoji === value ? null : value;
+                emojiButtons.forEach((item) => {
+                    item.setAttribute('aria-pressed', String(item.dataset.emoji === selectedEmoji));
+                });
+            });
+        });
+
+        const bannedWords = ["anjing", "babi", "kontol", "memek", "ngentot", "tai"];
+        const MAX_WORDS = 20;
+
+        function containsBadWord(text) {
+            const lower = text.toLowerCase();
+            return bannedWords.some(word => lower.includes(word));
+        }
+
+        function countWords(text) {
+            return text.trim().split(/\s+/).length;
+        }
+
+        const savedUsername = localStorage.getItem("locked_username");
+        if (savedUsername) {
+            inputUser.value = savedUsername;
+            inputUser.readOnly = true;
+            inputUser.style.opacity = "0.7";
+            inputUser.style.cursor = "not-allowed";
+        }
+
+        if (localStorage.getItem('my_username')) {
+            inputUser.value = localStorage.getItem('my_username');
+        }
+
+        let deviceId = localStorage.getItem("device_id");
+        if (!deviceId) {
+            deviceId = crypto.randomUUID();
+            localStorage.setItem("device_id", deviceId);
+        }
+
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const user = inputUser.value.trim();
+            const text = inputMsg.value.trim();
+
+            if (!agree.checked) {
+                alert("Centang checkbox dulu sebelum kirim pesan!");
+                return;
+            }
+
+            if (!user || !text) return;
+
+            if (!localStorage.getItem("locked_username") && user) {
+                localStorage.setItem("locked_username", user);
+                inputUser.readOnly = true;
+                inputUser.style.opacity = "0.7";
+                inputUser.style.cursor = "not-allowed";
+            }
+
+            if (countWords(text) > MAX_WORDS) {
+                alert(`Pesan maksimal ${MAX_WORDS} kata!`);
+                return;
+            }
+
+            if (containsBadWord(text)) {
+                alert("Pesan mengandung kata tidak pantas!");
+                return;
+            }
+
+            socket.emit('new_message', {
+                username: user,
+                text,
+                emoji: selectedEmoji,
+                deviceId,
+                agree: true
+            });
+        });
+
+        socket.on("send_success", () => {
+            inputMsg.value = "";
+            inputMsg.focus();
+            alert("Terkirim!");
+        });
+
+        socket.on("username_taken", () => {
+            alert("Username sudah dipakai user lain, ganti ya!");
+        });
+
+        socket.on("must_check_agree", () => {
+            alert("Centang checkbox dulu sebelum kirim pesan!");
+        });
+
+        socket.on("max_word_exceeded", () => {
+            alert("Pesan terlalu panjang! Maksimal 20 kata.");
+        });
+
+        socket.on("bad_word", () => {
+            alert("Pesan mengandung kata yang tidak pantas!");
+        });
+
+        socket.on("user_banned", () => {
+            alert("Username kamu telah di-ban oleh admin. Hubungi admin jika ada pertanyaan.");
+            inputUser.disabled = true;
+            inputMsg.disabled = true;
+            btn.disabled = true;
+        });
+    </script>
+</body>
+</html>

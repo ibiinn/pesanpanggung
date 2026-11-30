@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Djamoan · PesanPanggung</title>
+
+    <style>
+        /* ===================== TEMA: LINE CHAT =====================
+           Header hijau, latar chat terang, bubble putih dengan ekor,
+           pesan admin (panggung) di kanan dengan bubble hijau.
+        */
+        :root {
+            --line: #06c755;
+            --line-dark: #05a648;
+            --line-soft: #d7f5e3;
+            --chat-bg: #e9f1f5;
+            --bubble: #ffffff;
+            --ink: #1f2226;
+            --muted: #7b8794;
+            --time: #93a1ad;
+            --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+            --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+        }
+
+        html {
+            font-size: clamp(15px, 1.35vh + 0.3vw, 40px);
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body {
+            height: 100%;
+            width: 100%;
+            margin: 0;
+            overflow: hidden;
+            overscroll-behavior: none;
+        }
+
+        body {
+            display: grid;
+            grid-template-rows: auto 1fr auto;
+            background: var(--chat-bg);
+            color: var(--ink);
+            font-family: var(--sans);
+            -webkit-text-size-adjust: 100%;
+        }
+
+        /* Wallpaper chat: bintik halus seperti layar chat LINE. */
+        .chat-area {
+            position: relative;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            gap: 0.55rem;
+            padding: clamp(12px, 1.8vh, 22px) clamp(14px, 2.4vw, 40px);
+            overflow: hidden;
+            background-color: var(--chat-bg);
+            background-image: radial-gradient(rgba(6, 199, 85, 0.09) 1px, transparent 1px);
+            background-size: 18px 18px;
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            margin: -1px;
+            padding: 0;
+            overflow: hidden;
+            clip: rect(0 0 0 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        /* ===================== HEADER ===================== */
+        .chat-head {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            padding: clamp(10px, 1.5vh, 16px) clamp(14px, 2.4vw, 28px);
+            background: linear-gradient(180deg, var(--line), var(--line-dark));
+            color: #fff;
+            box-shadow: 0 1px 6px rgba(0, 0, 0, 0.14);
+            z-index: 2;
+        }
+
+        .head-back {
+            font-size: 1.1rem;
+            line-height: 1;
+            opacity: 0.9;
+        }
+
+        .head-title { min-width: 0; }
+
+        .head-title h1 {
+            margin: 0;
+            font-size: clamp(0.95rem, 0.8rem + 0.5vw, 1.2rem);
+            font-weight: 700;
+            letter-spacing: 0.02em;
+        }
+
+        .head-title p {
+            margin: 0.15em 0 0;
+            font-size: 0.62rem;
+            opacity: 0.85;
+        }
+
+        .head-meta {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            font-size: 0.62rem;
+        }
+
+        .head-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.28em 0.6em;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.18);
+            font-family: var(--mono);
+            font-size: 0.58rem;
+            letter-spacing: 0.06em;
+        }
+
+        .head-chip svg {
+            width: 0.75rem;
+            height: 0.75rem;
+        }
+
+        .head-dot {
+            width: 0.4rem;
+            height: 0.4rem;
+            border-radius: 50%;
+            background: #d8ffe6;
+            animation: head-pulse 1.6s ease-in-out infinite;
+        }
+
+        body[data-conn="connecting"] .head-dot { background: #ffe9a8; }
+        body[data-conn="offline"] .head-dot { background: #ffd0d0; animation: none; }
+
+        @keyframes head-pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* ===================== PESAN ===================== */
+        .msg-row {
+            display: flex;
+            align-items: flex-end;
+            gap: 0.5rem;
+            max-width: 78%;
+            animation: line-in 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        @keyframes line-in {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .msg-row.is-own {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+
+        .avatar {
+            flex-shrink: 0;
+            width: clamp(26px, 3.4vh, 38px);
+            height: clamp(26px, 3.4vh, 38px);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.72rem;
+            font-weight: 800;
+            color: #fff;
+            background: #9aa7b2;
+            user-select: none;
+        }
+
+        .avatar.is-placeholder { visibility: hidden; }
+
+        .msg-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 0.15rem;
+            min-width: 0;
+        }
+
+        .msg-name {
+            margin: 0 0 0.15rem 0.55rem;
+            font-size: 0.62rem;
+            font-weight: 700;
+            color: #4b5563;
+        }
+
+        .msg-row.is-own .msg-name { display: none; }
+
+        .bubble-line {
+            position: relative;
+            display: inline-block;
+            max-width: 100%;
+            padding: 0.6em 0.85em;
+            border-radius: 1.05em;
+            background: var(--bubble);
+            color: var(--ink);
+            font-size: clamp(0.88rem, 0.72rem + 0.5vw, 1.05rem);
+            line-height: 1.45;
+            word-break: break-word;
+            box-shadow: 0 1px 2px rgba(28, 43, 55, 0.12);
+        }
+
+        .bubble-line::after {
+            content: "";
+            position: absolute;
+            bottom: 0.35em;
+            left: -0.28em;
+            width: 0.6em;
+            height: 0.6em;
+            background: var(--bubble);
+            clip-path: polygon(100% 0, 100% 100%, 0 100%);
+            border-bottom-left-radius: 0.2em;
+        }
+
+        .msg-row.is-own .bubble-line {
+            background: var(--line);
+            color: #fff;
+        }
+
+        .msg-row.is-own .bubble-line::after {
+            left: auto;
+            right: -0.28em;
+            background: var(--line);
+            clip-path: polygon(0 0, 100% 100%, 0 100%);
+        }
+
+        .msg-row.is-grouped .bubble-line { border-radius: 1.05em; }
+        .msg-row.is-grouped .msg-name { display: none; }
+
+        .msg-time {
+            align-self: flex-end;
+            margin: 0 0 0.15rem;
+            font-size: 0.56rem;
+            color: var(--time);
+            white-space: nowrap;
+        }
+
+        .msg-row.is-own .msg-time { order: -1; margin: 0 0.15rem 0.15rem 0; }
+
+        .bubble-emoji {
+            display: inline-block;
+            margin-right: 0.3em;
+            font-size: 1.1em;
+            line-height: 1;
+            vertical-align: -0.1em;
+        }
+
+        /* Pesan request lagu: bubble putih dengan label hijau. */
+        /* Stiker maskot hanya untuk bubble Request Lagu. */
+        .msg-sticker {
+            position: absolute;
+            top: 0.45rem;
+            right: 0.5rem;
+            width: clamp(36px, 4.4vh, 48px);
+            height: clamp(36px, 4.4vh, 48px);
+            transform: rotate(-6deg);
+            pointer-events: none;
+            filter: drop-shadow(0 0.25rem 0.4rem rgba(28, 43, 55, 0.2));
+        }
+
+        .msg-sticker svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+            overflow: visible;
+        }
+
+        .bubble-tag {
+            display: inline-block;
+            margin-bottom: 0.3em;
+            padding: 0.1em 0.5em;
+            border-radius: 0.4em;
+            background: var(--line-soft);
+            color: #04713a;
+            font-size: 0.56rem;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+
+        .bubble-tag.is-test {
+            background: #eef1f4;
+            color: #6b7681;
+        }
+
+        /* Request lagu: kartu khusus, jelas beda dari chat biasa. */
+        .msg-row.is-request .bubble-line {
+            padding: 0.85em 2.6em 0.85em 1em;
+            border: 1.5px solid var(--line);
+            border-radius: 1.1em;
+            background: linear-gradient(160deg, #f3fff9, #d7f5e3);
+            box-shadow: 0 8px 18px rgba(6, 199, 85, 0.16);
+            min-width: 12em;
+        }
+
+        .msg-row.is-request .bubble-line::after {
+            background: #d7f5e3;
+        }
+
+        .msg-row.is-request .bubble-tag {
+            background: var(--line);
+            color: #fff;
+            font-size: 0.56rem;
+            letter-spacing: 0.08em;
+            padding: 0.22em 0.6em;
+        }
+
+        .msg-row.is-request .bubble-title {
+            font-size: clamp(1.02rem, 0.85rem + 0.5vw, 1.22rem);
+            letter-spacing: 0.01em;
+            color: #04713a;
+        }
+
+        .msg-row.is-request .bubble-note {
+            border-top-color: rgba(6, 199, 85, 0.28);
+            color: #4d6b5c;
+        }
+
+        .msg-row.is-request .avatar {
+            background: var(--line) !important;
+            color: #fff;
+        }
+
+        /* Simulasi "Tes alert": bentuk kartu request, tapi abu dan putus-putus. */
+        .msg-row.is-test-request .bubble-line {
+            background: linear-gradient(160deg, #f7f9fa, #eceff2);
+            border: 1px dashed #b9c3cb;
+            box-shadow: 0 6px 14px rgba(28, 43, 55, 0.1);
+        }
+
+        .msg-row.is-test-request .bubble-line::after {
+            background: #eceff2;
+        }
+
+        .msg-row.is-test-request .bubble-title { color: #5b6773; }
+
+        .msg-row.is-test-request .avatar {
+            background: #b9c3cb !important;
+        }
+
+        .bubble-title {
+            display: block;
+            font-weight: 700;
+            margin-bottom: 0.15em;
+        }
+
+        .bubble-note {
+            display: block;
+            margin-top: 0.35em;
+            padding-top: 0.35em;
+            border-top: 1px solid rgba(31, 34, 38, 0.1);
+            font-size: 0.86em;
+            color: #55606b;
+        }
+
+        .empty-line {
+            margin: auto;
+            padding: 0.9em 1.6em;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.85);
+            color: var(--muted);
+            font-size: 0.78rem;
+            box-shadow: 0 1px 3px rgba(28, 43, 55, 0.1);
+        }
+
+        /* ===================== BAR KIRIM PESAN ===================== */
+        .chat-input {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: clamp(8px, 1.2vh, 14px) clamp(14px, 2.4vw, 28px);
+            background: #fff;
+            border-top: 1px solid rgba(28, 43, 55, 0.08);
+            text-decoration: none;
+            color: var(--muted);
+        }
+
+        .chat-input .field {
+            flex: 1;
+            padding: 0.6em 1em;
+            border-radius: 999px;
+            background: #f1f4f6;
+            font-size: 0.82rem;
+        }
+
+        .chat-input .send-dot {
+            width: 2rem;
+            height: 2rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--line);
+            color: #fff;
+            font-size: 0.8rem;
+            flex-shrink: 0;
+        }
+
+        /* ===================== REAKSI EMOJI ===================== */
+
+        .reaction-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .reaction {
+            position: absolute;
+            bottom: 4vh;
+            font-size: clamp(1.9rem, 4.2vh, 3rem);
+            line-height: 1;
+            filter: drop-shadow(0 0.45rem 0.9rem rgba(0, 0, 0, 0.25));
+            animation: reaction-float 3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            will-change: transform, opacity;
+        }
+
+        @keyframes reaction-float {
+            0% { opacity: 0; transform: translate3d(0, 2vh, 0) scale(0.6); }
+            12% { opacity: 1; transform: translate3d(0, 0, 0) scale(1.08); }
+            100% { opacity: 0; transform: translate3d(var(--drift, 0), -58vh, 0) scale(0.95); }
+        }
+
+        .burst {
+            position: absolute;
+            width: 0;
+            height: 0;
+            pointer-events: none;
+            z-index: 45;
+        }
+
+        .burst-emoji {
+            position: absolute;
+            left: 0;
+            top: 0;
+            font-size: clamp(1.5rem, 3.4vh, 2.4rem);
+            line-height: 1;
+            will-change: transform, opacity;
+            filter: drop-shadow(0 0.4rem 0.8rem rgba(0, 0, 0, 0.3));
+            animation: burst-fly 1.15s cubic-bezier(0.18, 0.85, 0.32, 1) forwards;
+        }
+
+        @keyframes burst-fly {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3) rotate(0deg); }
+            10% { opacity: 1; transform: translate(-50%, -50%) scale(1.15) rotate(0deg); }
+            100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.9) rotate(var(--rot)); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .msg-row,
+            .head-dot,
+            .reaction,
+            .burst-emoji {
+                animation: none !important;
+            }
+        }
+
+        /* ===================== MOBILE ===================== */
+        @media (max-width: 720px) {
+            .chat-head { padding: 10px 12px; }
+            .head-title p { display: none; }
+            .chat-area { padding: 10px 10px; gap: 0.4rem; }
+            .msg-row { max-width: 88%; }
+            .bubble-line { font-size: 0.86rem; }
+            .chat-input {
+                padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+            }
+        }
+    </style>
+</head>
+
+<body data-conn="connecting">
+    <header class="chat-head">
+        <span class="head-back" aria-hidden="true">‹</span>
+        <div class="head-title">
+            <h1>Djamoan</h1>
+            <p>PesanPanggung · wall panggung</p>
+        </div>
+        <div class="head-meta">
+            <span class="head-chip" title="Penonton online">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12Z" />
+                    <circle cx="12" cy="12" r="3" />
+                </svg>
+                <span id="viewer-count">0</span>
+            </span>
+            <span class="head-chip">
+                <span class="head-dot" aria-hidden="true"></span>
+                <span id="conn-label">MENYAMBUNG</span>
+            </span>
+        </div>
+    </header>
+
+
+    <main class="chat-area" id="message-container" role="log" aria-live="polite" aria-label="Pesan penonton">
+        <div class="empty-line">Belum ada pesan di panggung.</div>
+    </main>
+
+    <a class="chat-input" href="/djamoan/send">
+        <span class="field">Kirim pesan ke panggung…</span>
+        <span class="send-dot" aria-hidden="true">➤</span>
+    </a>
+
+    <div class="reaction-layer" id="reaction-layer" aria-hidden="true"></div>
+
+    <script src="/socket.io/socket.io.js"></script>
+
+    <script>
+        const socket = io();
+        const container = document.getElementById('message-container');
+        const viewerCountEl = document.getElementById('viewer-count');
+        const connLabel = document.getElementById('conn-label');
+        const reactionLayer = document.getElementById('reaction-layer');
+
+        let lastMessageCount = 0;
+
+        // Pratinjau lokal: buka /djamoan?contoh=request untuk melihat contoh
+        // kartu Request Lagu (hanya tampil di layar ini, tidak masuk wall).
+        const PREVIEW_REQUEST = new URLSearchParams(location.search).get('contoh') === 'request'
+            ? {
+                username: 'Contoh Penonton',
+                text: 'Request lagu: Lagu Favorit',
+                type: 'request',
+                song: 'Lagu Favorit',
+                note: 'Contoh tampilan kartu request — tidak masuk ke wall.',
+                time: '00:00'
+            }
+            : null;
+
+        // Panggung: bukan penonton, dan hanya menerima wall Djamoan.
+        socket.emit('register_role', 'stage');
+        socket.emit('join_stage', 'djamoan');
+
+        socket.on('viewer_count', (data) => {
+            if (viewerCountEl) viewerCountEl.textContent = String((data && data.count) || 0);
+        });
+
+        function setConnection(state) {
+            document.body.dataset.conn = state;
+
+            if (state === 'online') {
+                connLabel.textContent = 'TERHUBUNG';
+            } else if (state === 'connecting') {
+                connLabel.textContent = 'MENYAMBUNG';
+            } else {
+                connLabel.textContent = 'OFFLINE';
+            }
+        }
+
+        socket.on('connect', () => setConnection('online'));
+        socket.on('disconnect', () => setConnection('connecting'));
+        socket.on('connect_error', () => setConnection('offline'));
+
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[char]));
+        }
+
+        // Stiker maskot hijau: hanya ditempel di bubble Request Lagu.
+        const REQUEST_STICKER = `
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+                <g paint-order="stroke" stroke="#ffffff" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+                    <ellipse cx="60" cy="84" rx="26" ry="21" fill="#7be0a4" />
+                    <ellipse cx="42" cy="26" rx="9" ry="17" fill="#7be0a4" transform="rotate(-10 42 26)" />
+                    <ellipse cx="78" cy="26" rx="9" ry="17" fill="#7be0a4" transform="rotate(10 78 26)" />
+                    <circle cx="60" cy="58" r="30" fill="#7be0a4" />
+                    <path d="M31 48q29 -28 58 0" fill="none" stroke="#0f7a52" stroke-width="7" />
+                    <rect x="22" y="44" width="13" height="19" rx="6.5" fill="#0f7a52" />
+                    <rect x="85" y="44" width="13" height="19" rx="6.5" fill="#0f7a52" />
+                    <ellipse cx="60" cy="66" rx="13" ry="9.5" fill="#eafff3" />
+                </g>
+                <circle cx="50" cy="54" r="4.2" fill="#1f2226" />
+                <circle cx="70" cy="54" r="4.2" fill="#1f2226" />
+                <circle cx="51.4" cy="52.6" r="1.3" fill="#ffffff" />
+                <circle cx="71.4" cy="52.6" r="1.3" fill="#ffffff" />
+                <ellipse cx="60" cy="62" rx="3.2" ry="2.4" fill="#1f2226" />
+                <path d="M55.5 68q4.5 5 9 0" fill="none" stroke="#1f2226" stroke-width="2.6" stroke-linecap="round" />
+                <circle cx="41" cy="62" r="4.6" fill="#ffd3de" opacity="0.9" />
+                <circle cx="79" cy="62" r="4.6" fill="#ffd3de" opacity="0.9" />
+            </svg>`;
+
+        // Warna avatar stabil per username.
+        const AVATAR_COLORS = ['#5fa8d3', '#e5554f', '#68a048', '#d4974a', '#a889b5', '#e05d8b', '#62b0c2', '#e8a838'];
+
+        function avatarColor(name) {
+            let hash = 5381;
+            for (let i = 0; i < name.length; i++) hash = ((hash << 5) + hash) + name.charCodeAt(i);
+            return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
+        }
+
+        // =====================
+        // RENDER — bubble gaya LINE
+        // =====================
+        function render(msgs) {
+            msgs = Array.isArray(msgs) ? msgs.slice() : [];
+            if (PREVIEW_REQUEST) msgs.push(PREVIEW_REQUEST);
+
+            container.innerHTML = '';
+
+            if (!msgs || msgs.length === 0) {
+                container.innerHTML = '<div class="empty-line">Belum ada pesan di panggung.</div>';
+                lastMessageCount = 0;
+                return;
+            }
+
+            const ordered = msgs.slice().reverse(); // lama → baru
+            const isNewMessageArrived = msgs.length > lastMessageCount;
+            lastMessageCount = msgs.length;
+
+            ordered.forEach((msg, i) => {
+                const isOwn = msg.username === 'ADMIN';
+                const previous = ordered[i - 1];
+                const isGrouped = Boolean(previous && previous.username === msg.username && !isOwn
+                    && !msg.type && !previous.type);
+
+                const row = document.createElement('div');
+                row.className = 'msg-row' + (isOwn ? ' is-own' : '') + (isGrouped ? ' is-grouped' : '')
+                    + (msg.type === 'request' ? ' is-request' : '')
+                    + (msg.type === 'test' ? ' is-request is-test-request' : '');
+
+                if (isNewMessageArrived && i === ordered.length - 1) {
+                    row.style.animation = 'line-in 0.28s cubic-bezier(0.22, 1, 0.36, 1)';
+                }
+
+                const avatar = document.createElement('span');
+                avatar.className = 'avatar' + (isGrouped ? ' is-placeholder' : '');
+                avatar.style.background = avatarColor(msg.username);
+                avatar.textContent = (msg.username || '?').trim().charAt(0).toUpperCase();
+                avatar.setAttribute('aria-hidden', 'true');
+
+                const stack = document.createElement('div');
+                stack.className = 'msg-stack';
+
+                const name = document.createElement('span');
+                name.className = 'msg-name';
+                name.textContent = msg.username || 'Anonim';
+
+                const bubble = document.createElement('div');
+                bubble.className = 'bubble-line';
+
+                if (msg.type === 'request') {
+                    bubble.innerHTML = `<span class="bubble-tag">🎵 Request lagu</span>
+                        <span class="msg-sticker">${REQUEST_STICKER}</span>
+                        <span class="bubble-title">${escapeHtml(msg.song || msg.text)}</span>
+                        ${msg.note ? `<span class="bubble-note">${escapeHtml(msg.note)}</span>` : ''}`;
+                } else if (msg.type === 'test') {
+                    bubble.innerHTML = `<span class="bubble-tag is-test">Tes alert</span>
+                        <span class="msg-sticker">${REQUEST_STICKER}</span>
+                        <span class="bubble-title">${escapeHtml(msg.song || msg.text)}</span>
+                        ${msg.note ? `<span class="bubble-note">${escapeHtml(msg.note)}</span>` : ''}`;
+                } else {
+                    bubble.innerHTML = `${msg.emoji ? `<span class="bubble-emoji">${escapeHtml(msg.emoji)}</span>` : ''}${escapeHtml(msg.text)}`;
+                }
+
+                const time = document.createElement('span');
+                time.className = 'msg-time';
+                time.textContent = `${msg.time} WIB`;
+
+                stack.append(name, bubble);
+
+                if (isOwn) {
+                    row.append(time, stack);
+                } else {
+                    row.append(avatar, stack, time);
+                }
+
+                container.append(row);
+            });
+        }
+
+        socket.on('init_messages', (msgs) => {
+            lastMessageCount = msgs.length;
+            render(msgs);
+        });
+
+        socket.on('update_messages', render);
+
+        // =====================
+        // REAKSI EMOJI
+        // =====================
+        function floatEmoji(emoji) {
+            const el = document.createElement('span');
+            el.className = 'reaction';
+            el.textContent = emoji;
+            el.style.left = (12 + Math.random() * 76) + '%';
+            el.style.setProperty('--drift', ((Math.random() * 14) - 7).toFixed(1) + 'vw');
+            el.addEventListener('animationend', () => el.remove());
+            reactionLayer.append(el);
+        }
+
+        function burstEmoji(emoji) {
+            const burst = document.createElement('div');
+            burst.className = 'burst';
+            burst.style.left = (30 + Math.random() * 40) + '%';
+            burst.style.top = (35 + Math.random() * 30) + '%';
+
+            const total = 18;
+            for (let i = 0; i < total; i += 1) {
+                const angle = (Math.PI * 2 * i) / total + Math.random() * 0.45;
+                const distance = 12 + Math.random() * 16;
+
+                const el = document.createElement('span');
+                el.className = 'burst-emoji';
+                el.textContent = emoji;
+                el.style.setProperty('--dx', (Math.cos(angle) * distance).toFixed(1) + 'vh');
+                el.style.setProperty('--dy', (Math.sin(angle) * distance).toFixed(1) + 'vh');
+                el.style.setProperty('--rot', (Math.random() * 180 - 90).toFixed(0) + 'deg');
+                el.style.animationDelay = (Math.random() * 0.12).toFixed(2) + 's';
+                burst.append(el);
+            }
+
+            reactionLayer.append(burst);
+            setTimeout(() => burst.remove(), 1800);
+        }
+
+        const BURST_WINDOW = 2000;
+        const BURST_THRESHOLD = 5;
+        const BURST_COOLDOWN = 2600;
+        const recentReactions = [];
+        let burstReadyAt = 0;
+
+        socket.on('emoji_reaction', (data) => {
+            if (!reactionLayer || !data || !data.emoji) return;
+
+            floatEmoji(data.emoji);
+
+            const now = Date.now();
+            recentReactions.push(now);
+            while (recentReactions.length && now - recentReactions[0] > BURST_WINDOW) {
+                recentReactions.shift();
+            }
+
+            if (recentReactions.length >= BURST_THRESHOLD && now >= burstReadyAt) {
+                burstReadyAt = now + BURST_COOLDOWN;
+                recentReactions.length = 0;
+                burstEmoji(data.emoji);
+            }
+        });
+
+        // Muat ulang kalau server punya versi baru.
+        let loadedVersion = null;
+
+        async function checkAppVersion() {
+            try {
+                const res = await fetch('/api/app-version', { cache: 'no-store' });
+                const data = await res.json();
+
+                if (!loadedVersion) {
+                    loadedVersion = data.version;
+                } else if (data.version !== loadedVersion) {
+                    location.reload();
+                }
+            } catch (err) {
+                // Server sedang restart; socket akan menyambung ulang.
+            }
+        }
+
+        checkAppVersion();
+        setInterval(checkAppVersion, 60000);
+    </script>
+</body>
+</html>

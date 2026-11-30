@@ -137,6 +137,60 @@
             color: rgba(255, 214, 220, 0.5);
         }
 
+        .optional {
+            text-transform: none;
+            letter-spacing: 0;
+            opacity: 0.7;
+        }
+
+        .emoji-picker {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .emoji-choice {
+            width: 46px;
+            height: 46px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.35rem;
+            line-height: 1;
+            border-radius: 13px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            cursor: pointer;
+            transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+        }
+
+        .emoji-choice:hover {
+            transform: translateY(-2px);
+            border-color: rgba(255, 138, 156, 0.55);
+        }
+
+        .emoji-choice[aria-pressed="true"] {
+            background: rgba(255, 138, 156, 0.22);
+            border-color: #ff8a9c;
+            box-shadow: 0 0 0 3px rgba(255, 138, 156, 0.16);
+        }
+
+        .emoji-choice:focus-visible {
+            outline: 2px solid #ffd1d9;
+            outline-offset: 2px;
+        }
+
+        /* Pantulan kecil saat emoji di-klik, tanda reaksinya terkirim. */
+        .emoji-choice.is-sent {
+            animation: emoji-pop 0.35s ease-out;
+        }
+
+        @keyframes emoji-pop {
+            0% { transform: scale(1); }
+            40% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
         .wrap {
             display: flex;
             align-items: flex-start;
@@ -327,6 +381,19 @@
                     <span class="hint">Maksimal 20 kata, tanpa kata kasar.</span>
                 </div>
 
+                <div class="field">
+                    <label>Emoticon <span class="optional">(opsional)</span></label>
+                    <div class="emoji-picker" role="group" aria-label="Pilih emoticon untuk pesanmu">
+                        <button type="button" class="emoji-choice" data-emoji="❤️" aria-pressed="false" aria-label="Hati">❤️</button>
+                        <button type="button" class="emoji-choice" data-emoji="😂" aria-pressed="false" aria-label="Tertawa">😂</button>
+                        <button type="button" class="emoji-choice" data-emoji="🔥" aria-pressed="false" aria-label="Keren">🔥</button>
+                        <button type="button" class="emoji-choice" data-emoji="👏" aria-pressed="false" aria-label="Tepuk tangan">👏</button>
+                        <button type="button" class="emoji-choice" data-emoji="🎉" aria-pressed="false" aria-label="Sorak">🎉</button>
+                        <button type="button" class="emoji-choice" data-emoji="😮" aria-pressed="false" aria-label="Kaget">😮</button>
+                    </div>
+                    <span class="hint">Klik emoticon untuk langsung muncul & melayang di panggung.</span>
+                </div>
+
                 <div class="wrap">
                     <label class="cb">
                         <input type="checkbox" id="agree">
@@ -379,6 +446,30 @@
             console.error('Socket.io send connect error:', error);
             alert('Tidak dapat terhubung ke server. Pastikan server berjalan.');
         });
+        // Emoticon pilihan pengirim; hanya satu yang aktif per pesan.
+        let selectedEmoji = null;
+        const emojiButtons = Array.from(document.querySelectorAll('.emoji-choice'));
+
+        emojiButtons.forEach((button) => {
+            button.addEventListener('click', () => {
+                const value = button.dataset.emoji;
+
+                // Langsung tampil di panggung, seperti reaksi saat video call.
+                socket.emit('send_reaction', { emoji: value });
+
+                button.classList.remove('is-sent');
+                // reflow supaya animasi bisa dipicu ulang saat diklik berkali-kali
+                void button.offsetWidth;
+                button.classList.add('is-sent');
+                setTimeout(() => button.classList.remove('is-sent'), 400);
+
+                selectedEmoji = selectedEmoji === value ? null : value;
+                emojiButtons.forEach((item) => {
+                    item.setAttribute('aria-pressed', String(item.dataset.emoji === selectedEmoji));
+                });
+            });
+        });
+
         const savedUsername = localStorage.getItem("locked_username");
         const user = inputUser.value.trim();
         const bannedWords = ["anjing", "babi", "kontol", "memek", "ngentot", "tai"];
@@ -438,6 +529,7 @@
             socket.emit('new_message', { 
                     username: user, 
                     text,
+                    emoji: selectedEmoji,
                     deviceId,
                     agree: true
             });

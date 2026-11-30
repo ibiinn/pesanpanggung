@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Live Alert · Djamoan</title>
+    <style>
+        /* Palet yang sama dengan panggung: kertas, tinta, dan tiga warna sablon. */
+        :root {
+            --paper: #f6f1e3;
+            --paper-2: #eae2cf;
+            --ink: #14110f;
+            --acid: #d9ff3f;
+            --hot: #ff3d7f;
+            --cyan: #3ad4e4;
+            --display: 'Helvetica Neue', 'Arial Narrow', Impact, Haettenschweiler, sans-serif;
+            --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: var(--display);
+            background: transparent;
+            color: var(--ink);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .alert-card {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) translateY(30px);
+            width: min(430px, calc(100% - 36px));
+            background: var(--paper);
+            border: 2px solid var(--ink);
+            border-radius: 3px;
+            padding: 26px 22px 16px;
+            box-shadow: 9px 10px 0 rgba(20, 17, 15, 0.45);
+            opacity: 0;
+            transition: opacity 0.26s ease, transform 0.26s ease, box-shadow 0.26s ease;
+            overflow: hidden;
+            z-index: 1000;
+        }
+
+        /* Strip tiga warna di kepala poster. */
+        .alert-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 6px;
+            background: repeating-linear-gradient(90deg, var(--hot) 0 18px, var(--acid) 18px 36px, var(--cyan) 36px 54px);
+        }
+
+        /* Bingkai putus-putus seperti tiket. */
+        .alert-card::after {
+            content: "";
+            position: absolute;
+            inset: 13px;
+            border: 1px dashed rgba(20, 17, 15, 0.22);
+            border-radius: 2px;
+            pointer-events: none;
+        }
+
+        .alert-card.visible {
+            opacity: 1;
+            transform: translate(-50%, -50%) translateY(0);
+            box-shadow: 9px 10px 0 rgba(20, 17, 15, 0.45), 12px 14px 0 rgba(255, 61, 127, 0.34);
+        }
+
+        /* Alert percobaan tetap netral, tidak memakai aksen warna request asli. */
+        .alert-card.is-test::before {
+            background: repeating-linear-gradient(90deg, #a49c8b 0 18px, #d3cab6 18px 36px);
+        }
+
+        .alert-card.is-test .alert-badge {
+            background: var(--paper-2);
+            border-color: var(--ink);
+            color: var(--ink);
+        }
+
+        .alert-card.is-test .alert-user-tag {
+            background: var(--paper-2);
+            border-color: var(--ink);
+            color: rgba(20, 17, 15, 0.72);
+            box-shadow: 3px 3px 0 rgba(20, 17, 15, 0.3);
+        }
+
+        .alert-card.is-test .alert-button {
+            background: var(--paper-2);
+            border-color: var(--ink);
+            color: var(--ink);
+            box-shadow: 3px 3px 0 rgba(20, 17, 15, 0.3);
+        }
+
+        .alert-top {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .alert-badge {
+            width: 30px;
+            height: 30px;
+            border-radius: 2px;
+            border: 2px solid var(--ink);
+            background: var(--acid);
+            color: var(--ink);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.95rem;
+            transform: rotate(-4deg);
+            box-shadow: 3px 3px 0 rgba(20, 17, 15, 0.85);
+        }
+
+        .alert-title {
+            font-size: 0.86rem;
+            font-weight: 800;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--ink);
+            margin: 0;
+        }
+
+        .alert-note {
+            color: rgba(20, 17, 15, 0.6);
+            font-family: var(--mono);
+            font-size: 0.74rem;
+            line-height: 1.6;
+            margin: 0;
+        }
+
+        .alert-body {
+            margin-top: 14px;
+            border-top: 2px solid var(--ink);
+            padding: 14px 0 0;
+        }
+
+        .alert-user {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 10px;
+        }
+
+        .alert-user-name {
+            font-weight: 800;
+            color: var(--ink);
+            font-size: 0.98rem;
+            letter-spacing: 0.04em;
+        }
+
+        .alert-user-tag {
+            font-family: var(--mono);
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: var(--ink);
+            background: var(--acid);
+            border: 2px solid var(--ink);
+            border-radius: 2px;
+            padding: 4px 8px;
+            transform: rotate(2deg);
+            box-shadow: 3px 3px 0 rgba(20, 17, 15, 0.85);
+        }
+
+        .alert-text {
+            font-family: var(--display);
+            color: var(--ink);
+            font-size: clamp(1.6rem, 1rem + 2.2vw, 2.3rem);
+            line-height: 1.02;
+            margin: 4px 0 10px;
+            font-weight: 800;
+            letter-spacing: 0.004em;
+            text-transform: uppercase;
+            overflow-wrap: break-word;
+        }
+
+        .alert-note-text {
+            color: rgba(20, 17, 15, 0.7);
+            font-family: var(--mono);
+            font-size: 0.78rem;
+            line-height: 1.6;
+            margin-bottom: 12px;
+            padding-left: 10px;
+            border-left: 3px solid var(--hot);
+        }
+
+        .alert-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px dashed rgba(20, 17, 15, 0.3);
+        }
+
+        .alert-time {
+            font-family: var(--mono);
+            font-size: 0.7rem;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: rgba(20, 17, 15, 0.55);
+        }
+
+        .alert-button {
+            background: var(--ink);
+            border: 2px solid var(--ink);
+            color: var(--acid);
+            border-radius: 2px;
+            padding: 9px 14px;
+            font-family: var(--mono);
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            cursor: pointer;
+            text-decoration: none;
+            box-shadow: 3px 3px 0 rgba(255, 61, 127, 0.85);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .alert-button:hover {
+            transform: translate(-1px, -1px);
+            box-shadow: 4px 4px 0 rgba(255, 61, 127, 0.85);
+        }
+
+        /* Kontrol percobaan: sengaja kecil dan tidak menutupi kartu alert. */
+        .alert-test {
+            position: fixed;
+            font-family: var(--mono);
+            left: 50%;
+            bottom: 18px;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            z-index: 500;
+            padding: 8px 12px;
+            border-radius: 2px;
+            background: rgba(246, 241, 227, 0.94);
+            border: 2px solid rgba(20, 17, 15, 0.85);
+        }
+
+        .alert-test button {
+            min-height: 40px;
+            padding: 8px 14px;
+            border-radius: 2px;
+            border: 2px solid var(--ink);
+            background: var(--ink);
+            color: var(--acid);
+            font-family: var(--mono);
+            font-size: 0.74rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+
+        .alert-test button:hover {
+            transform: translateY(-1px);
+        }
+
+        .alert-test span {
+            color: rgba(20, 17, 15, 0.62);
+            font-size: 0.72rem;
+        }
+
+        .alert-test button:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        button:focus-visible,
+        a:focus-visible {
+            outline: 2px solid var(--hot);
+            outline-offset: 3px;
+        }
+
+        /* ===================== TEMA: LINE ===================== */
+        :root {
+            --paper: #ffffff;
+            --paper-2: #e9f1f5;
+            --ink: #1f2226;
+            --acid: #06c755;
+            --hot: #05a648;
+            --cyan: #d7f5e3;
+            --display: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+        }
+
+        .alert-card {
+            border-radius: 16px;
+            box-shadow: 0 14px 44px rgba(28, 43, 55, 0.22);
+        }
+
+        .alert-badge { background: #06c755; color: #fff; }
+
+        .alert-button {
+            border-radius: 999px;
+            background: #06c755;
+            border-color: #06c755;
+            color: #fff;
+        }
+
+        .alert-test button { border-radius: 999px; }
+
+        /* ===================== TEMA: STIKER LINE =====================
+           Kartu alert tampil seperti stiker yang ditempel: outline putih tebal,
+           sedikit miring, bayangan lembut, dan animasi "nempel".
+        */
+        .alert-card {
+            border: 8px solid #fff;
+            border-radius: 30px;
+            padding: 26px 24px 20px;
+            background: #fff;
+            box-shadow: 0 18px 44px rgba(28, 43, 55, 0.28), 0 6px 0 rgba(6, 199, 85, 0.18);
+            transform: translate(-50%, -50%) translateY(30px) rotate(-2deg);
+            transition: opacity 0.26s ease, transform 0.26s ease, box-shadow 0.26s ease;
+            overflow: visible;
+        }
+
+        /* Strip poster dan bingkai tiket diganti bentuk stiker polos. */
+        .alert-card::before,
+        .alert-card::after { display: none; }
+
+        .alert-card.visible {
+            opacity: 1;
+            transform: translate(-50%, -50%) rotate(-2deg);
+            box-shadow: 0 18px 44px rgba(28, 43, 55, 0.3), 0 6px 0 rgba(6, 199, 85, 0.18);
+            animation: sticker-pop 0.5s cubic-bezier(0.2, 1.3, 0.4, 1);
+        }
+
+        @keyframes sticker-pop {
+            0% { transform: translate(-50%, -50%) rotate(-9deg) scale(0.72); opacity: 0; }
+            60% { transform: translate(-50%, -50%) rotate(1deg) scale(1.04); opacity: 1; }
+            100% { transform: translate(-50%, -50%) rotate(-2deg) scale(1); }
+        }
+
+        .alert-top { gap: 14px; margin-bottom: 12px; }
+
+        .alert-badge {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            border: 4px solid #fff;
+            background: #06c755;
+            color: #fff;
+            font-size: 1.25rem;
+            box-shadow: 0 8px 18px rgba(6, 199, 85, 0.35);
+            transform: rotate(-8deg);
+        }
+
+        .alert-title {
+            font-size: 0.82rem;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-transform: none;
+            color: #1f2226;
+        }
+
+        .alert-note {
+            color: #7b8794;
+            font-family: var(--display);
+            font-size: 0.76rem;
+        }
+
+        .alert-body {
+            margin-top: 12px;
+            padding-top: 14px;
+            border-top: 2px dashed #e3e9ee;
+        }
+
+        .alert-user-name {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 0.96rem;
+            letter-spacing: 0.01em;
+        }
+
+        .alert-user-name::before {
+            content: "";
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #06c755;
+            flex-shrink: 0;
+        }
+
+        .alert-user-tag {
+            border: 3px solid #fff;
+            border-radius: 999px;
+            background: #06c755;
+            color: #fff;
+            font-family: var(--display);
+            font-size: 0.62rem;
+            letter-spacing: 0.1em;
+            padding: 5px 11px;
+            transform: rotate(3deg);
+            box-shadow: 0 6px 14px rgba(6, 199, 85, 0.3);
+        }
+
+        .alert-text {
+            font-size: clamp(1.5rem, 1rem + 2vw, 2.15rem);
+            font-weight: 800;
+            letter-spacing: 0;
+            text-transform: none;
+            line-height: 1.1;
+            color: #1f2226;
+        }
+
+        .alert-note-text {
+            padding: 10px 12px;
+            border-left: none;
+            border-radius: 14px;
+            background: #f2f6f8;
+            color: #5b6773;
+            font-family: var(--display);
+            font-size: 0.8rem;
+        }
+
+        .alert-footer {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: none;
+        }
+
+        .alert-time {
+            color: #93a1ad;
+            font-family: var(--display);
+            font-size: 0.72rem;
+            letter-spacing: 0.02em;
+            text-transform: none;
+        }
+
+        .alert-button {
+            border: 3px solid #fff;
+            border-radius: 999px;
+            background: #06c755;
+            color: #fff;
+            font-family: var(--display);
+            font-size: 0.76rem;
+            font-weight: 800;
+            letter-spacing: 0.02em;
+            text-transform: none;
+            padding: 10px 18px;
+            box-shadow: 0 8px 18px rgba(6, 199, 85, 0.32);
+        }
+
+        .alert-button:hover {
+            transform: translateY(-1px) rotate(-1deg);
+            box-shadow: 0 10px 22px rgba(6, 199, 85, 0.4);
+        }
+
+        /* Stiker versi "tes" tetap netral (abu), tidak memakai hijau request asli. */
+        .alert-card.is-test .alert-badge {
+            background: #a7b3bd;
+            border-color: #fff;
+            color: #fff;
+            box-shadow: 0 8px 18px rgba(122, 137, 149, 0.3);
+        }
+
+        .alert-card.is-test .alert-user-tag {
+            background: #e7ecef;
+            color: #5b6773;
+            border-color: #fff;
+            box-shadow: 0 6px 14px rgba(122, 137, 149, 0.22);
+        }
+
+        .alert-card.is-test .alert-button {
+            background: #f2f6f8;
+            color: #414c56;
+            border-color: #fff;
+            box-shadow: 0 8px 18px rgba(122, 137, 149, 0.2);
+        }
+
+        /* Kontrol tes dibuat seperti stiker kecil. */
+        .alert-test {
+            border: 3px solid #fff;
+            border-radius: 999px;
+            background: #fff;
+            box-shadow: 0 10px 24px rgba(28, 43, 55, 0.2);
+            padding: 7px 12px;
+        }
+
+        .alert-test button {
+            border: 2px solid #06c755;
+            background: #06c755;
+            color: #fff;
+            font-family: var(--display);
+            letter-spacing: 0.02em;
+        }
+
+        .alert-test span { color: #7b8794; }
+
+        /* ===================== STIKER KARAKTER ===================== */
+        .alert-badge.sticker-mascot {
+            width: 66px;
+            height: 66px;
+            padding: 4px;
+            border: none;
+            border-radius: 50%;
+            background: #e9fff3;
+            box-shadow: 0 10px 20px rgba(6, 199, 85, 0.22);
+            transform: rotate(-6deg);
+            flex-shrink: 0;
+            animation: mascot-bob 3s ease-in-out infinite;
+        }
+
+        .alert-badge.sticker-mascot svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+            overflow: visible;
+        }
+
+        @keyframes mascot-bob {
+            0%, 100% { transform: rotate(-6deg) translateY(0); }
+            50% { transform: rotate(-2deg) translateY(-4px); }
+        }
+
+        .alert-card.visible .alert-badge.sticker-mascot {
+            animation: mascot-bob 3s ease-in-out infinite, mascot-in 0.6s cubic-bezier(0.2, 1.3, 0.4, 1);
+        }
+
+        @keyframes mascot-in {
+            0% { transform: rotate(-18deg) scale(0.4); }
+            70% { transform: rotate(-2deg) scale(1.08); }
+            100% { transform: rotate(-6deg) scale(1); }
+        }
+
+        /* Bintang kecil di pojok, seperti stiker tambahan. */
+        .sticker-spark {
+            position: absolute;
+            right: -14px;
+            bottom: -16px;
+            font-size: 34px;
+            line-height: 1;
+            transform: rotate(12deg);
+            text-shadow:
+                2px 0 0 #fff, -2px 0 0 #fff, 0 2px 0 #fff, 0 -2px 0 #fff,
+                2px 2px 0 #fff, -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff,
+                0 8px 14px rgba(28, 43, 55, 0.22);
+            pointer-events: none;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .alert-card.visible { animation: none; }
+            .alert-badge.sticker-mascot,
+            .alert-card.visible .alert-badge.sticker-mascot { animation: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="alert-card" id="alert-card">
+        <div class="alert-top">
+            <div class="alert-badge sticker-mascot" aria-hidden="true">
+                <svg viewBox="0 0 120 120" role="img">
+                    <g paint-order="stroke" stroke="#ffffff" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+                        <ellipse cx="60" cy="84" rx="26" ry="21" fill="#7be0a4" />
+                        <ellipse cx="42" cy="26" rx="9" ry="17" fill="#7be0a4" transform="rotate(-10 42 26)" />
+                        <ellipse cx="78" cy="26" rx="9" ry="17" fill="#7be0a4" transform="rotate(10 78 26)" />
+                        <circle cx="60" cy="58" r="30" fill="#7be0a4" />
+                        <path d="M31 48q29 -28 58 0" fill="none" stroke="#0f7a52" stroke-width="7" />
+                        <rect x="22" y="44" width="13" height="19" rx="6.5" fill="#0f7a52" />
+                        <rect x="85" y="44" width="13" height="19" rx="6.5" fill="#0f7a52" />
+                        <ellipse cx="60" cy="66" rx="13" ry="9.5" fill="#eafff3" />
+                        <path d="M97 96V76l12 -3v18" fill="none" stroke="#06c755" stroke-width="4" />
+                        <ellipse cx="93" cy="96" rx="6" ry="4.5" fill="#06c755" transform="rotate(-18 93 96)" />
+                    </g>
+                    <circle cx="50" cy="54" r="4.2" fill="#1f2226" />
+                    <circle cx="70" cy="54" r="4.2" fill="#1f2226" />
+                    <circle cx="51.4" cy="52.6" r="1.3" fill="#ffffff" />
+                    <circle cx="71.4" cy="52.6" r="1.3" fill="#ffffff" />
+                    <ellipse cx="60" cy="62" rx="3.2" ry="2.4" fill="#1f2226" />
+                    <path d="M55.5 68q4.5 5 9 0" fill="none" stroke="#1f2226" stroke-width="2.6" stroke-linecap="round" />
+                    <circle cx="41" cy="62" r="4.6" fill="#ffd3de" opacity="0.9" />
+                    <circle cx="79" cy="62" r="4.6" fill="#ffd3de" opacity="0.9" />
+                </svg>
+            </div>
+            <p class="alert-title">Request Lagu Berbayar</p>
+        </div>
+        <p class="alert-note">Notifikasi real-time untuk setiap request lagu yang sudah dibayar.</p>
+        <div class="alert-body">
+            <div class="alert-user">
+                <span class="alert-user-name" id="alert-user">@User</span>
+                <span class="alert-user-tag" id="alert-tag">TERBAYAR</span>
+            </div>
+            <p class="alert-text" id="alert-title">Judul Lagu</p>
+            <p class="alert-note-text" id="alert-note">Catatan</p>
+            <div class="alert-footer">
+                <span class="alert-time" id="alert-time">Sekarang</span>
+                <a href="/djamoan/request" class="alert-button">Request lagu</a>
+            </div>
+        </div>
+
+        <span class="sticker-spark" aria-hidden="true">✨</span>
+    </div>
+
+    <div class="alert-test">
+        <button type="button" id="test-alert-btn">Tes alert</button>
+        <span id="test-alert-hint">Masuk chat sebagai pesan tes.</span>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const alertCard = document.getElementById('alert-card');
+        const alertUser = document.getElementById('alert-user');
+        const alertTitle = document.getElementById('alert-title');
+        const alertNote = document.getElementById('alert-note');
+        const alertTime = document.getElementById('alert-time');
+        const alertTag = document.getElementById('alert-tag');
+        const socket = io();
+
+        // Halaman ini hanya mendengarkan panggung Djamoan.
+        socket.emit('join_stage', 'djamoan');
+
+        let lastRequestId = null;
+        let audioContext = null;
+        let customSoundUrl = null;
+
+        // Load custom sound from localStorage on page load
+        const savedSound = localStorage.getItem('customNotificationSound');
+        if (savedSound) {
+            customSoundUrl = savedSound;
+            console.log('Custom sound loaded from localStorage');
+        }
+
+        function showAlert(user, songTitle, note, time, tag = 'TERBAYAR') {
+            alertUser.textContent = `@${user}`;
+            alertTitle.textContent = songTitle;
+            alertTag.textContent = tag;
+            alertCard.classList.toggle('is-test', tag === 'TES');
+            alertNote.textContent = note || '(Tidak ada catatan)';
+            alertNote.style.display = note ? 'block' : 'block';
+            alertTime.textContent = time || 'Baru saja';
+            alertCard.classList.add('visible');
+
+            // Play notification sound
+            playNotificationSound();
+            
+            // Browser notification as fallback
+            if ('Notification' in window && Notification.permission === 'granted') {
+                new Notification('Request Lagu Baru!', {
+                    body: `@${user}: ${songTitle}`,
+                    tag: 'request-notification'
+                });
+            }
+
+            clearTimeout(showAlert.hideTimeout);
+            showAlert.hideTimeout = setTimeout(() => {
+                alertCard.classList.remove('visible');
+            }, 5200);
+        }
+
+        function playNotificationSound() {
+            // Priority: Custom Sound > Default Melody
+            if (customSoundUrl) {
+                playCustomSound();
+            } else {
+                playMelodyNotification();
+            }
+        }
+
+        function playCustomSound() {
+            const audio = new Audio(customSoundUrl);
+            audio.volume = 1;
+            audio.play().catch(e => {
+                console.log('Custom sound play failed:', e);
+                playMelodyNotification(); // Fallback ke melody
+            });
+        }
+
+        function playMelodyNotification() {
+            // Method 1: Web Audio API - Melody Notification
+            try {
+                let ctx = audioContext || new (window.AudioContext || window.webkitAudioContext)();
+                const now = ctx.currentTime;
+                
+                // Melody sequence (like mobile notification)
+                const notes = [
+                    { freq: 523, duration: 0.15, delay: 0 },      // C5
+                    { freq: 659, duration: 0.15, delay: 0.18 },   // E5
+                    { freq: 784, duration: 0.3, delay: 0.36 }     // G5 (longer)
+                ];
+                
+                notes.forEach(note => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    
+                    osc.type = 'sine';
+                    osc.frequency.value = note.freq;
+                    gain.gain.setValueAtTime(1, now + note.delay);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + note.delay + note.duration);
+                    
+                    osc.start(now + note.delay);
+                    osc.stop(now + note.delay + note.duration);
+                });
+
+                audioContext = ctx;
+            } catch (e) {
+                console.log('Web Audio failed:', e);
+            }
+        }
+
+        // Tombol tes: minta server memasukkan pesan tes ke wall sekaligus
+        // memunculkan alert di semua halaman alert yang terhubung.
+        const testAlertButton = document.getElementById('test-alert-btn');
+
+        testAlertButton.addEventListener('click', () => {
+            if (!socket.connected) {
+                setTestAlertReady(false);
+                return;
+            }
+            socket.emit('test_alert');
+        });
+
+        socket.on('test_alert', (data) => {
+            showAlert(data.username || 'Tes Alert', data.song || 'Contoh Judul Lagu', data.note, data.time, 'TES');
+        });
+
+        // Alert pembayaran yang dikirim server ke room Djamoan.
+        socket.on('song_request_alert', (data) => {
+            if (!data || data.id === lastRequestId) return;
+            lastRequestId = data.id;
+
+            const timeStr = data.paidAt
+                ? new Date(data.paidAt).toLocaleTimeString('id-ID', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    timeZone: 'Asia/Jakarta'
+                })
+                : 'Sekarang';
+
+            showAlert(data.username, data.song, data.note, timeStr);
+        });
+
+        // Request notification permission on load
+        if ('Notification' in window && Notification.permission === 'default') {
+            Notification.requestPermission();
+        }
+
+        const testAlertHint = document.getElementById('test-alert-hint');
+
+        function setTestAlertReady(ready) {
+            testAlertButton.disabled = !ready;
+            testAlertHint.textContent = ready
+                ? 'Masuk chat sebagai pesan tes.'
+                : 'Menunggu koneksi ke server...';
+        }
+
+        setTestAlertReady(socket.connected);
+
+        socket.on('connect', () => {
+            console.log('Alert page connected:', socket.id);
+            setTestAlertReady(true);
+        });
+
+        socket.on('disconnect', () => setTestAlertReady(false));
+        socket.on('connect_error', () => setTestAlertReady(false));
+
+        // Muat ulang otomatis kalau server punya versi baru, supaya halaman yang
+        // dibiarkan terbuka lama tidak terus memakai tombol/fitur versi lama.
+        let loadedVersion = null;
+
+        async function checkAppVersion() {
+            try {
+                const res = await fetch('/api/app-version', { cache: 'no-store' });
+                const data = await res.json();
+
+                if (!loadedVersion) {
+                    loadedVersion = data.version;
+                } else if (data.version !== loadedVersion) {
+                    location.reload();
+                }
+            } catch (err) {
+                // Server sedang restart: biarkan socket yang mencoba menyambung ulang.
+            }
+        }
+
+        checkAppVersion();
+        setInterval(checkAppVersion, 60000);
+
+        // Listen untuk update request lagu berbayar
+        socket.on('admin_request_update', (data) => {
+            const songRequests = data.song_requests || [];
+            
+            // Cari request terbaru yang sudah dibayar
+            const paidRequests = songRequests.filter(req => req.status === 'paid'
+                && (req.stage || 'saintdiva') === 'djamoan');
+            
+            if (paidRequests.length > 0) {
+                const latestRequest = paidRequests[paidRequests.length - 1];
+                
+                // Hanya tampil alert jika ini request baru
+                if (latestRequest.id !== lastRequestId) {
+                    lastRequestId = latestRequest.id;
+                    const timeStr = new Date(latestRequest.paidAt).toLocaleTimeString('id-ID', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        timeZone: 'Asia/Jakarta'
+                    });
+                    showAlert(latestRequest.username, latestRequest.song, latestRequest.note, timeStr);
+                }
+            }
+        });
+
+        // Emit listener untuk mendapatkan update saat admin mark request sebagai done
+        socket.on('admin_data', (data) => {
+            const songRequests = data.song_requests || [];
+            const paidRequests = songRequests.filter(req => req.status === 'paid'
+                && (req.stage || 'saintdiva') === 'djamoan');
+            
+            if (paidRequests.length > 0) {
+                const latestRequest = paidRequests[paidRequests.length - 1];
+                
+                if (latestRequest.id !== lastRequestId) {
+                    lastRequestId = latestRequest.id;
+                    const timeStr = new Date(latestRequest.paidAt).toLocaleTimeString('id-ID', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        timeZone: 'Asia/Jakarta'
+                    });
+                    showAlert(latestRequest.username, latestRequest.song, latestRequest.note, timeStr);
+                }
+            }
+        });
+    </script>
+</body>
+</html>

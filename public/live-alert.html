@@ -292,12 +292,90 @@
             outline: 2px solid var(--hot);
             outline-offset: 3px;
         }
+
+        /* ===================== STIKER KARAKTER ===================== */
+        .alert-badge.sticker-mascot {
+            width: 66px;
+            height: 66px;
+            padding: 4px;
+            border: none;
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: 5px 5px 0 rgba(20, 17, 15, 0.85);
+            transform: rotate(-5deg);
+            flex-shrink: 0;
+            animation: mascot-bob 3s ease-in-out infinite;
+        }
+
+        .alert-badge.sticker-mascot svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+            overflow: visible;
+        }
+
+        @keyframes mascot-bob {
+            0%, 100% { transform: rotate(-5deg) translateY(0); }
+            50% { transform: rotate(-1deg) translateY(-4px); }
+        }
+
+        .alert-card.visible .alert-badge.sticker-mascot {
+            animation: mascot-bob 3s ease-in-out infinite, mascot-in 0.55s cubic-bezier(0.2, 1.3, 0.4, 1);
+        }
+
+        @keyframes mascot-in {
+            0% { transform: rotate(-18deg) scale(0.4); }
+            70% { transform: rotate(-1deg) scale(1.08); }
+            100% { transform: rotate(-5deg) scale(1); }
+        }
+
+        /* Percikan kecil seperti stiker tambahan. */
+        .sticker-spark {
+            position: absolute;
+            right: 6px;
+            bottom: 6px;
+            font-size: 30px;
+            line-height: 1;
+            transform: rotate(12deg);
+            text-shadow:
+                2px 0 0 #fff, -2px 0 0 #fff, 0 2px 0 #fff, 0 -2px 0 #fff,
+                2px 2px 0 #fff, -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff;
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .alert-badge.sticker-mascot,
+            .alert-card.visible .alert-badge.sticker-mascot { animation: none; }
+        }
     </style>
 </head>
 <body>
     <div class="alert-card" id="alert-card">
         <div class="alert-top">
-            <div class="alert-badge">🎵</div>
+            <div class="alert-badge sticker-mascot" aria-hidden="true">
+                <svg viewBox="0 0 120 120" role="img">
+                    <g paint-order="stroke" stroke="#ffffff" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+                        <ellipse cx="60" cy="86" rx="25" ry="20" fill="#ff6f9d" />
+                        <circle cx="60" cy="58" r="30" fill="#ff8fb1" />
+                        <path d="M31 48q29 -28 58 0" fill="none" stroke="#d9ff3f" stroke-width="7" />
+                        <rect x="22" y="44" width="13" height="19" rx="6.5" fill="#d9ff3f" />
+                        <rect x="85" y="44" width="13" height="19" rx="6.5" fill="#d9ff3f" />
+                    </g>
+                    <circle cx="50" cy="54" r="4.2" fill="#14110f" />
+                    <circle cx="70" cy="54" r="4.2" fill="#14110f" />
+                    <circle cx="51.4" cy="52.6" r="1.3" fill="#ffffff" />
+                    <circle cx="71.4" cy="52.6" r="1.3" fill="#ffffff" />
+                    <path d="M55 66q5 6 10 0" fill="none" stroke="#14110f" stroke-width="2.6" stroke-linecap="round" />
+                    <circle cx="41" cy="62" r="4.6" fill="#3ad4e4" opacity="0.9" />
+                    <circle cx="79" cy="62" r="4.6" fill="#3ad4e4" opacity="0.9" />
+                    <g transform="rotate(14 98 92)">
+                        <rect x="88" y="72" width="20" height="26" rx="10" fill="#14110f" stroke="#ffffff" stroke-width="5" />
+                        <path d="M98 98v10" stroke="#14110f" stroke-width="4" stroke-linecap="round" />
+                        <path d="M90 108h16" stroke="#14110f" stroke-width="4" stroke-linecap="round" />
+                    </g>
+                </svg>
+            </div>
             <p class="alert-title">Request Lagu Berbayar</p>
         </div>
         <p class="alert-note">Notifikasi real-time untuk setiap request lagu yang sudah dibayar.</p>
@@ -313,6 +391,8 @@
                 <a href="/saintdiva/request" class="alert-button">Buat Request</a>
             </div>
         </div>
+
+        <span class="sticker-spark" aria-hidden="true">✦</span>
     </div>
 
     <div class="alert-test">
@@ -488,7 +568,8 @@
             const songRequests = data.song_requests || [];
             
             // Cari request terbaru yang sudah dibayar
-            const paidRequests = songRequests.filter(req => req.status === 'paid');
+            const paidRequests = songRequests.filter(req => req.status === 'paid'
+                && (req.stage || 'saintdiva') === 'saintdiva');
             
             if (paidRequests.length > 0) {
                 const latestRequest = paidRequests[paidRequests.length - 1];
@@ -509,7 +590,8 @@
         // Emit listener untuk mendapatkan update saat admin mark request sebagai done
         socket.on('admin_data', (data) => {
             const songRequests = data.song_requests || [];
-            const paidRequests = songRequests.filter(req => req.status === 'paid');
+            const paidRequests = songRequests.filter(req => req.status === 'paid'
+                && (req.stage || 'saintdiva') === 'saintdiva');
             
             if (paidRequests.length > 0) {
                 const latestRequest = paidRequests[paidRequests.length - 1];

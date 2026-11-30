@@ -339,6 +339,7 @@
 
         /* ===================== PANGGUNG UTAMA ===================== */
         .stage-card {
+            position: relative;
             display: flex;
             align-items: flex-end;
             justify-content: space-between;
@@ -347,6 +348,71 @@
             border-radius: 18px;
             border: 1px solid rgba(212, 175, 55, 0.28);
             background: linear-gradient(135deg, rgba(58, 8, 12, 0.92), rgba(17, 17, 20, 0.96));
+        }
+
+        .stage-card + .stage-card {
+            margin-top: 18px;
+        }
+
+        /* Panggung Djamoan: tema hijau tua, terpisah dari tema Saintdiva. */
+        .stage-card--forest {
+            border-radius: 2px;
+            border-color: rgba(6, 199, 85, 0.28);
+            border-left: 3px solid #06c755;
+            background: #061d14;
+        }
+
+        .stage-card--forest .kicker {
+            font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+            letter-spacing: 0.24em;
+            color: rgba(6, 199, 85, 0.9);
+        }
+
+        .stage-card--forest h3 {
+            font-family: Georgia, 'Times New Roman', serif;
+            font-weight: 400;
+            letter-spacing: 0.06em;
+            color: #eafff5;
+        }
+
+        .stage-card--forest p {
+            color: rgba(190, 220, 205, 0.72);
+        }
+
+        .stage-card--forest .badge {
+            background: #34d399;
+            border-color: #34d399;
+            box-shadow: 0 6px 16px -6px rgba(52, 211, 153, 0.75);
+        }
+
+        .stage-card--forest .badge .dot {
+            background: #04140c;
+            box-shadow: 0 0 8px rgba(4, 20, 12, 0.7);
+        }
+
+        .stage-card--forest .btn.primary {
+            border-radius: 0;
+            background: #06c755;
+            border-color: #06c755;
+            color: #04140c;
+            font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+            font-size: 0.74rem;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+        }
+
+        .stage-card--forest .btn.primary:hover {
+            background: transparent;
+            color: #06c755;
+        }
+
+        .stage-card--forest .stage-open {
+            color: #6ee7b7;
+            border-bottom-color: rgba(110, 231, 183, 0.45);
+            font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+            font-size: 0.72rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
         }
 
         .stage-main { min-width: 0; }
@@ -395,6 +461,14 @@
             font-size: 0.86rem;
         }
 
+        /* Badge LIVE nempel di pojok kiri atas kartu panggung. */
+        .stage-card .badge {
+            position: absolute;
+            top: -12px;
+            left: 22px;
+            z-index: 2;
+        }
+
         .badge {
             display: inline-flex;
             align-items: center;
@@ -404,17 +478,18 @@
             font-size: 0.7rem;
             font-weight: 700;
             letter-spacing: 0.6px;
-            background: rgba(255, 26, 26, 0.12);
-            color: #ff9a9a;
-            border: 1px solid rgba(255, 26, 26, 0.28);
+            background: #ff2d2d;
+            color: #fff;
+            border: 1px solid #ff2d2d;
+            box-shadow: 0 6px 16px -6px rgba(255, 45, 45, 0.75);
         }
 
         .badge .dot {
             width: 6px;
             height: 6px;
             border-radius: 50%;
-            background: #ff1a1a;
-            box-shadow: 0 0 8px rgba(255, 26, 26, 0.8);
+            background: #fff;
+            box-shadow: 0 0 8px rgba(255, 255, 255, 0.8);
         }
 
         .stage-open {
@@ -460,38 +535,6 @@
             margin: 14px 0 0;
             font-size: 0.85rem;
             color: rgba(255, 255, 255, 0.56);
-        }
-
-        /* Slot panggung berikutnya: placeholder jujur, bukan kartu panggung palsu. */
-        .stage-next {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px 24px;
-            margin-top: 14px;
-            padding: 18px 22px;
-            border-radius: 14px;
-            border: 1px dashed rgba(255, 255, 255, 0.16);
-            background: rgba(255, 255, 255, 0.015);
-        }
-
-        .stage-next .kicker {
-            margin-bottom: 3px;
-            color: rgba(255, 255, 255, 0.5);
-        }
-
-        .stage-next strong {
-            display: block;
-            font-size: 0.98rem;
-            color: rgba(255, 255, 255, 0.82);
-        }
-
-        .stage-next p {
-            margin: 0;
-            max-width: 44ch;
-            font-size: 0.84rem;
-            color: var(--muted);
         }
 
         /* ===================== PINTASAN ===================== */
@@ -602,10 +645,6 @@
             .contact {
                 margin-top: 14px;
                 padding: 20px;
-            }
-
-            .stage-next {
-                padding: 16px 18px;
             }
 
             .contact .btn {
@@ -727,10 +766,24 @@
                     </a>
                 </li>
                 <li>
+                    <a href="/djamoan/live-alert">
+                        <span class="kicker">OVERLAY</span>
+                        <span class="row-title">Live Alert Djamoan</span>
+                        <span class="row-desc">Notifikasi request lagu khusus panggung Djamoan.</span>
+                    </a>
+                </li>
+                <li>
                     <a href="/saintdiva/admin">
                         <span class="kicker">OPERATOR</span>
-                        <span class="row-title">Panel Admin</span>
+                        <span class="row-title">Panel Admin Saintdiva</span>
                         <span class="row-desc">Kelola pesan, ban user, dan tandai request lagu yang sudah diputar.</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/djamoan/admin">
+                        <span class="kicker">OPERATOR</span>
+                        <span class="row-title">Panel Admin Djamoan</span>
+                        <span class="row-desc">Panel terpisah dengan tema hijau tua untuk mengelola panggung Djamoan.</span>
                     </a>
                 </li>
             </ul>
@@ -757,6 +810,13 @@
                 name: 'Saintdiva',
                 desc: 'Wall pesan live Saintdiva, tampil gaya grup WhatsApp, siap dipakai di layar panggung.',
                 live: true
+            },
+            {
+                slug: 'djamoan',
+                name: 'Djamoan',
+                desc: 'Panggung kedua dengan tema hijau tua. Wall pesan, request, dan reaksi emoji yang sama, nuansa berbeda.',
+                live: true,
+                theme: 'forest'
             }
         ];
 
@@ -766,7 +826,7 @@
             if (!stage.live) return;
 
             const card = document.createElement('div');
-            card.className = 'stage-card';
+            card.className = 'stage-card' + (stage.theme ? ` stage-card--${stage.theme}` : '');
 
             const main = document.createElement('div');
             main.className = 'stage-main';
@@ -795,7 +855,7 @@
 
             const send = document.createElement('a');
             send.className = 'btn primary small';
-            send.href = '/saintdiva/send';
+            send.href = '/' + stage.slug + '/send';
             send.textContent = 'Kirim Pesan';
 
             const open = document.createElement('a');
@@ -816,17 +876,6 @@
             empty.textContent = 'Belum ada panggung aktif.';
             list.append(empty);
         }
-
-        const next = document.createElement('div');
-        next.className = 'stage-next';
-        next.innerHTML = `
-            <div>
-                <span class="kicker">SEGERA</span>
-                <strong>Panggung berikutnya</strong>
-            </div>
-            <p>Panggung baru akan ditambahkan di sini.</p>
-        `;
-        list.append(next);
 
         // =====================
         // PRATINJAU WALL (data asli dari server)
