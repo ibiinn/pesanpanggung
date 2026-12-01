@@ -2,7 +2,11 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <style>
+        /* Kunci zoom layar HP: cegah pinch-zoom dan double-tap zoom */
+        html, body, body * { touch-action: pan-x pan-y; }
+    </style>
     <title>Admin Panel · Djamoan</title>
     <style>
         * {
@@ -190,7 +194,7 @@
             min-height: 100px;
             padding: 12px;
             resize: vertical;
-            font-size: 14px;
+            font-size: 16px;
             margin-bottom: 10px;
         }
 
@@ -292,6 +296,32 @@
             margin-bottom: 12px;
         }
 
+        /* Riwayat request: dua kolom, terbaru di atas, area bisa di-scroll. */
+        #request-list {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            align-content: start;
+            max-height: 62vh;
+            overflow-y: auto;
+            padding-right: 6px;
+            scrollbar-width: thin;
+        }
+
+        #request-list .request-item {
+            margin-bottom: 0;
+        }
+
+        #request-list .empty-state {
+            grid-column: 1 / -1;
+        }
+
+        @media (max-width: 720px) {
+            #request-list {
+                grid-template-columns: 1fr;
+            }
+        }
+
         .request-item .request-header {
             display: flex;
             justify-content: space-between;
@@ -301,8 +331,20 @@
         }
 
         .request-item .request-title {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .request-item .request-title .request-user {
             font-weight: bold;
             color: #111827;
+        }
+
+        .request-item .request-title .request-song {
+            font-size: 14px;
+            font-weight: 500;
+            color: #475569;
         }
 
         .request-item .request-meta {
@@ -313,6 +355,12 @@
         .request-item .request-note {
             margin: 10px 0;
             color: #374151;
+        }
+
+        .request-item .request-meta-bottom {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px dashed #e2e8f0;
         }
 
         .request-item button {
@@ -328,6 +376,22 @@
 
         .request-item button:hover {
             background: #2563eb;
+        }
+
+        .request-item .request-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .request-item .replay-button {
+            background: #e2e8f0;
+            color: #0f172a;
+        }
+
+        .request-item .replay-button:hover {
+            background: #cbd5e1;
         }
 
         .request-item .status-paid {
@@ -710,6 +774,9 @@
         let userData = new Set();
         let bannedUsers = new Set();
         let songRequests = [];
+        // Disimpan hanya di memori halaman, dipakai untuk login ulang otomatis
+        // kalau socket reconnect (mis. server restart) dan sesi admin hilang.
+        let adminPassword = '';
 
         // Alert pembayaran yang sedang tampil, plus penanda supaya polling
         // admin_data tiap 2 detik tidak memunculkannya lagi setelah ditutup.
@@ -765,6 +832,10 @@
         socket.on('connect', () => {
             console.log('Socket.io admin connected:', socket.id);
             showNotification('Koneksi admin berhasil.', 'success');
+
+            if (isLoggedIn && adminPassword) {
+                socket.emit('admin_login', { password: adminPassword });
+            }
         });
 
         socket.on('disconnect', (reason) => {
@@ -788,11 +859,13 @@
                 return;
             }
 
+            adminPassword = password;
             socket.emit('admin_login', { password });
         }
 
         function logoutAdmin() {
             isLoggedIn = false;
+            adminPassword = '';
             localStorage.removeItem('admin_logged_in');
             document.getElementById('login-container').style.display = 'flex';
             document.getElementById('admin-panel').style.display = 'none';
@@ -1083,7 +1156,11 @@
                 return;
             }
 
-            list.innerHTML = songRequests
+            const newestFirst = [...songRequests].sort(
+                (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+            );
+
+            list.innerHTML = newestFirst
                 .map(request => {
                     const statusClass = request.status === 'paid' ? 'status-paid' : request.status === 'processed' ? 'status-processed' : 'status-pending';
                     const isPaid = request.status === 'paid' || request.status === 'processed';
@@ -1097,19 +1174,26 @@
                     return `
                         <div class="request-item">
                             <div class="request-header">
-                                <div class="request-title">${request.song} oleh ${request.username}</div>
+                                <div class="request-title">
+                                    <span class="request-user">${request.username}</span>
+                                    <span class="request-song">${request.song}</span>
+                                </div>
                                 <div class="request-meta ${statusClass}">${request.status.toUpperCase()}</div>
                             </div>
-                            <div class="request-meta">Rp ${gross.toLocaleString('id-ID')} • ${new Date(request.createdAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })}</div>
-                            ${moneyLine}
                             <div class="request-note">${request.note || 'Tidak ada catatan tambahan.'}</div>
+                            <div class="request-meta request-meta-bottom">Rp ${gross.toLocaleString('id-ID')} • ${new Date(request.createdAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })}</div>
+                            ${moneyLine}
                             ${isPaid ? `
                             <label class="request-started">
                                 <input type="checkbox" ${request.startedAt ? 'checked' : ''}
                                        onchange="toggleRequestStarted('${request.id}', this.checked)" />
                                 <span class="${request.startedAt ? 'started-yes' : 'started-no'}">${request.startedAt ? 'Lagu sudah dimulai' : 'Belum dimulai'}</span>
                             </label>` : ''}
-                            ${request.status === 'paid' ? `<button onclick="markRequestDone('${request.id}')">Tandai Selesai</button>` : ''}
+                            ${isPaid ? `
+                            <div class="request-actions">
+                                <button class="replay-button" type="button" onclick="replayRequestAlert('${request.id}')">Putar ulang alert</button>
+                                ${request.status === 'paid' ? `<button type="button" onclick="markRequestDone('${request.id}')">Tandai Selesai</button>` : ''}
+                            </div>` : ''}
                         </div>
                     `;
                 })
@@ -1120,6 +1204,21 @@
             if (!confirm('Tandai request ini selesai?')) return;
             socket.emit('admin_mark_request_done', { id: requestId });
         }
+
+        // Kirim ulang alert ke halaman live-alert panggung asal request.
+        function replayRequestAlert(requestId) {
+            socket.emit('admin_replay_request_alert', { id: requestId });
+        }
+
+        socket.on('admin_replay_result', (data) => {
+            if (!data) return;
+            showNotification(
+                data.ok
+                    ? 'Alert request diputar ulang ke halaman live-alert.'
+                    : 'Request ini belum bisa diputar ulang.',
+                data.ok ? 'success' : 'error'
+            );
+        });
 
         // Check if already logged in
         window.addEventListener('load', () => {

@@ -2,7 +2,11 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <style>
+        /* Kunci zoom layar HP: cegah pinch-zoom dan double-tap zoom */
+        html, body, body * { touch-action: pan-x pan-y; }
+    </style>
     <title>Live Alert · Djamoan</title>
     <style>
         /* Palet yang sama dengan panggung: kertas, tinta, dan tiga warna sablon. */
@@ -666,7 +670,7 @@
             clearTimeout(showAlert.hideTimeout);
             showAlert.hideTimeout = setTimeout(() => {
                 alertCard.classList.remove('visible');
-            }, 5200);
+            }, 7000);
         }
 
         function playNotificationSound() {
@@ -738,20 +742,31 @@
             showAlert(data.username || 'Tes Alert', data.song || 'Contoh Judul Lagu', data.note, data.time, 'TES');
         });
 
-        // Alert pembayaran yang dikirim server ke room Djamoan.
+        // Alert pembayaran yang dikirim server ke room Djamoan: otomatis saat
+        // lunas, atau diputar ulang oleh admin. Replay tidak mengubah penanda
+        // request terakhir supaya polling admin tidak menampilkan alert lain.
         socket.on('song_request_alert', (data) => {
-            if (!data || data.id === lastRequestId) return;
-            lastRequestId = data.id;
+            if (!data) return;
 
-            const timeStr = data.paidAt
-                ? new Date(data.paidAt).toLocaleTimeString('id-ID', {
+            const isReplay = Boolean(data.replay);
+            if (!isReplay && data.id === lastRequestId) return;
+            if (!isReplay) lastRequestId = data.id;
+
+            const timeStr = isReplay
+                ? 'Diputar ulang · ' + new Date().toLocaleTimeString('id-ID', {
                     hour: '2-digit',
                     minute: '2-digit',
                     timeZone: 'Asia/Jakarta'
                 })
-                : 'Sekarang';
+                : (data.paidAt
+                    ? new Date(data.paidAt).toLocaleTimeString('id-ID', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        timeZone: 'Asia/Jakarta'
+                    })
+                    : 'Sekarang');
 
-            showAlert(data.username, data.song, data.note, timeStr);
+            showAlert(data.username, data.song, data.note, timeStr, isReplay ? 'REPLAY' : 'TERBAYAR');
         });
 
         // Request notification permission on load

@@ -56,7 +56,7 @@ public/
 
 ```bash
 npm install
-npm test        # 23 tes
+npm test        # 27 tes
 npm start
 ```
 

@@ -2,7 +2,11 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <style>
+        /* Kunci zoom layar HP: cegah pinch-zoom dan double-tap zoom */
+        html, body, body * { touch-action: pan-x pan-y; }
+    </style>
     <title>PesanPanggung · Beranda</title>
     <meta name="description" content="PesanPanggung, kirim pesan langsung ke panggung, request lagu, dan lihat pesan penonton tampil real-time." />
 
@@ -39,8 +43,8 @@
             min-height: 100vh;
             line-height: 1.6;
             -webkit-font-smoothing: antialiased;
-            /* Hanya usapan vertikal; pinch zoom tetap diizinkan. */
-            touch-action: pan-y pinch-zoom;
+            /* Hanya usapan vertikal; zoom layar HP dikunci. */
+            touch-action: pan-y;
         }
 
         a { color: inherit; text-decoration: none; }

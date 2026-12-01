@@ -351,6 +351,26 @@ function applyKaseraAmounts(requestItem, data) {
   }
 }
 
+function escapeRequestText(value) {
+  return String(value || '').replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+// Payload alert request dipakai untuk alert otomatis saat lunas maupun replay
+// dari admin, supaya bentuk datanya selalu sama.
+function requestAlertPayload(requestItem, replay = false) {
+  return {
+    id: requestItem.id,
+    username: escapeRequestText(requestItem.username),
+    song: escapeRequestText(requestItem.song),
+    note: escapeRequestText(requestItem.note),
+    amount: requestItem.amount,
+    paidAt: requestItem.paidAt || null,
+    startedAt: requestItem.startedAt || null,
+    replay,
+    replayedAt: replay ? new Date().toISOString() : null
+  };
+}
+
 // Helper untuk menambah pesan request lagu ke chat
 function addSongRequestMessage(requestItem) {
   if (requestItem.messageAdded) return false;
@@ -385,15 +405,7 @@ function addSongRequestMessage(requestItem) {
 
   // Alert pembayaran: dipakai halaman admin untuk menampilkan notifikasi
   // request yang baru lunas, lengkap dengan status "sudah dimulai".
-  io.to(stageRoom(stage)).emit('song_request_alert', {
-    id: requestItem.id,
-    username: safeUser,
-    song: safeSong,
-    note: safeNote,
-    amount: requestItem.amount,
-    paidAt: requestItem.paidAt || null,
-    startedAt: requestItem.startedAt || null
-  });
+  io.to(stageRoom(stage)).emit('song_request_alert', requestAlertPayload(requestItem));
 
   return true;
 }
@@ -853,8 +865,10 @@ io.on('connection', (socket) => {
     const emoji = data && ALLOWED_EMOJIS.has(data.emoji) ? data.emoji : null;
     if (!emoji) return;
 
-    // Batasi supaya satu koneksi tidak membanjiri panggung.
-    if (Date.now() - lastReactionAt < 500) return;
+    // Batasi supaya satu koneksi tidak membanjiri panggung. Harus lebih rapat
+    // dari BURST_WINDOW (2000 ms) di stage.html supaya 5 klik cepat dari satu
+    // penonton tetap bisa memicu ledakan emoji.
+    if (Date.now() - lastReactionAt < 200) return;
     lastReactionAt = Date.now();
 
     io.to(stageRoom(socket.stage)).emit('emoji_reaction', {
@@ -1069,6 +1083,30 @@ io.on('connection', (socket) => {
   });
 
   // Admin menandai apakah lagu dari request yang sudah dibayar mulai diputar.
+  // Admin memutar ulang alert live-alert untuk request yang sudah dibayar
+  // (termasuk yang sudah diproses). Hanya alert yang dikirim ulang, pesan wall
+  // dan status request tidak berubah.
+  socket.on('admin_replay_request_alert', (data) => {
+    if (!socket.adminAuthenticated) {
+      return socket.emit('admin_forbidden');
+    }
+
+    const requestId = (data.id || '').trim();
+    const requestItem = songRequests.find(i => i.id === requestId);
+    const replayable = requestItem && (requestItem.status === 'paid' || requestItem.status === 'processed');
+
+    if (!replayable) {
+      return socket.emit('admin_replay_result', { ok: false, id: requestId });
+    }
+
+    io.to(stageRoom(normalizeStage(requestItem.stage))).emit(
+      'song_request_alert',
+      requestAlertPayload(requestItem, true)
+    );
+    socket.emit('admin_replay_result', { ok: true, id: requestItem.id });
+    console.log(`Alert request lagu ${requestItem.id} diputar ulang oleh admin`);
+  });
+
   socket.on('admin_set_request_started', (data) => {
     if (!socket.adminAuthenticated) {
       return socket.emit('admin_forbidden');
