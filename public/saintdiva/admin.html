@@ -394,6 +394,105 @@
             background: #cbd5e1;
         }
 
+        .request-item .delete-button {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .request-item .delete-button:hover {
+            background: #fecaca;
+        }
+
+        .delete-all-requests-button {
+            background: #fee2e2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+            border-radius: 8px;
+            padding: 8px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .delete-all-requests-button:hover {
+            background: #fecaca;
+        }
+
+        /* Riwayat request mingguan: request yang dihapus dari daftar aktif. */
+        #weekly-archive {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            align-content: start;
+            max-height: 62vh;
+            overflow-y: auto;
+            padding-right: 6px;
+            scrollbar-width: thin;
+        }
+
+        #weekly-archive .empty-state {
+            grid-column: 1 / -1;
+        }
+
+        @media (max-width: 720px) {
+            #weekly-archive {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .weekly-card {
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            padding: 14px 15px;
+            border-radius: 10px;
+        }
+
+        .weekly-card h3 {
+            margin: 0 0 8px;
+            font-size: 15px;
+            color: #111827;
+        }
+
+        .weekly-stats {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px 14px;
+            font-size: 13px;
+            color: #334155;
+            margin-bottom: 8px;
+        }
+
+        .weekly-stats strong {
+            color: #15803d;
+        }
+
+        .weekly-card details summary {
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            color: #2563eb;
+        }
+
+        .weekly-items {
+            margin-top: 8px;
+            border-top: 1px dashed #e2e8f0;
+            padding-top: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .weekly-item {
+            font-size: 13px;
+            color: #334155;
+            line-height: 1.4;
+        }
+
+        .weekly-item .weekly-item-meta {
+            color: #64748b;
+            font-size: 12px;
+        }
+
         .request-item .status-paid {
             color: #15803d;
             font-weight: bold;
@@ -729,10 +828,22 @@
 
         <!-- REQUEST LAGU -->
         <div class="admin-requests-panel">
-            <h2>🎵 Request Lagu Berbayar</h2>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
+                <h2 style="margin: 0;">🎵 Request Lagu Berbayar</h2>
+                <button type="button" class="delete-all-requests-button" onclick="deleteAllRequests()">🗑️ Hapus Semua Request</button>
+            </div>
             <div class="request-recap" id="request-recap"></div>
             <div id="request-list">
                 <div class="empty-state">Tidak ada request lagu.</div>
+            </div>
+        </div>
+
+        <!-- RIWAYAT REQUEST MINGGUAN -->
+        <div class="admin-requests-panel">
+            <h2>🗂️ Riwayat Request per Minggu</h2>
+            <p style="color: #64748b; font-size: 13px; margin: -4px 0 12px;">Request yang dihapus dari daftar tetap tersimpan di sini, dikelompokkan per minggu.</p>
+            <div id="weekly-archive">
+                <div class="empty-state">Belum ada request yang dihapus.</div>
             </div>
         </div>
 
@@ -771,6 +882,7 @@
         let userData = new Set();
         let bannedUsers = new Set();
         let songRequests = [];
+        let requestArchive = [];
         // Disimpan hanya di memori halaman, dipakai untuk login ulang otomatis
         // kalau socket reconnect (mis. server restart) dan sesi admin hilang.
         let adminPassword = '';
@@ -1004,6 +1116,7 @@
             userData = new Set(data.users || []);
             bannedUsers = new Set(data.banned_users || []);
             songRequests = data.song_requests || [];
+            if (Array.isArray(data.request_archive)) requestArchive = data.request_archive;
 
             // Update stats
             document.getElementById('total-messages').textContent = messageData.length;
@@ -1015,6 +1128,7 @@
             renderMessages();
             renderBannedUsers();
             renderSongRequests();
+            renderWeeklyArchive();
             syncPaymentAlert();
         });
 
@@ -1047,7 +1161,9 @@
 
         socket.on('admin_request_update', (data) => {
             songRequests = data.song_requests || [];
+            if (Array.isArray(data.request_archive)) requestArchive = data.request_archive;
             renderSongRequests();
+            renderWeeklyArchive();
         });
 
         function renderMessages() {
@@ -1186,15 +1302,117 @@
                                        onchange="toggleRequestStarted('${request.id}', this.checked)" />
                                 <span class="${request.startedAt ? 'started-yes' : 'started-no'}">${request.startedAt ? 'Lagu sudah dimulai' : 'Belum dimulai'}</span>
                             </label>` : ''}
-                            ${isPaid ? `
                             <div class="request-actions">
-                                <button class="replay-button" type="button" onclick="replayRequestAlert('${request.id}')">Putar ulang alert</button>
+                                ${isPaid ? `<button class="replay-button" type="button" onclick="replayRequestAlert('${request.id}')">Putar ulang alert</button>` : ''}
                                 ${request.status === 'paid' ? `<button type="button" onclick="markRequestDone('${request.id}')">Tandai Selesai</button>` : ''}
-                            </div>` : ''}
+                                <button class="delete-button" type="button" onclick="deleteRequest('${request.id}')">Hapus</button>
+                            </div>
                         </div>
                     `;
                 })
                 .join('');
+        }
+
+        // Hapus request dari daftar aktif; datanya pindah ke riwayat mingguan.
+        function deleteRequest(requestId) {
+            if (!confirm('Hapus request ini dari daftar? Datanya tetap tersimpan di riwayat mingguan.')) return;
+            socket.emit('admin_delete_song_request', { id: requestId });
+        }
+
+        socket.on('admin_delete_result', (data) => {
+            if (!data) return;
+            showNotification(
+                data.ok
+                    ? 'Request dihapus. Datanya masuk riwayat mingguan.'
+                    : 'Request tidak ditemukan.',
+                data.ok ? 'success' : 'error'
+            );
+        });
+
+        // Hapus semua request aktif; semuanya pindah ke riwayat mingguan.
+        function deleteAllRequests() {
+            if (!songRequests || songRequests.length === 0) {
+                showNotification('Tidak ada request untuk dihapus.', 'error');
+                return;
+            }
+            if (!confirm(`Hapus SEMUA ${songRequests.length} request dari daftar? Semua datanya tetap tersimpan di riwayat mingguan.`)) return;
+            socket.emit('admin_delete_all_song_requests', {});
+        }
+
+        socket.on('admin_delete_all_result', (data) => {
+            if (!data) return;
+            showNotification(
+                data.ok
+                    ? (data.count > 0 ? `${data.count} request dihapus. Datanya masuk riwayat mingguan.` : 'Daftar request sudah kosong.')
+                    : 'Gagal menghapus semua request.',
+                data.ok ? 'success' : 'error'
+            );
+        });
+
+        function formatWeekRange(key) {
+            const parts = String(key || '').split('-').map(Number);
+            if (parts.length !== 3 || parts.some(n => !Number.isFinite(n))) return key || 'Minggu lalu';
+            const start = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+            const end = new Date(start.getTime() + 6 * 86400000);
+            const startStr = start.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+            const endStr = end.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+            return `${startStr} – ${endStr}`;
+        }
+
+        function renderWeeklyArchive() {
+            const container = document.getElementById('weekly-archive');
+            if (!container) return;
+
+            const entries = Array.isArray(requestArchive) ? requestArchive : [];
+            if (entries.length === 0) {
+                container.innerHTML = '<div class="empty-state">Belum ada request yang dihapus.</div>';
+                return;
+            }
+
+            const rupiah = (value) => 'Rp ' + Number(value || 0).toLocaleString('id-ID');
+            const baseOf = (item) => {
+                const gross = Number(item.amount) || 0;
+                const fee = Number(item.kaseraFee);
+                return Number(item.baseAmount) || Math.max(0, gross - (Number.isFinite(fee) ? fee : 0));
+            };
+
+            const byWeek = new Map();
+            entries.forEach((item) => {
+                const key = item.weekKey || 'Lainnya';
+                if (!byWeek.has(key)) byWeek.set(key, []);
+                byWeek.get(key).push(item);
+            });
+
+            const weeks = Array.from(byWeek.keys()).sort().reverse();
+            container.innerHTML = weeks.map((week) => {
+                const items = byWeek.get(week).slice().sort(
+                    (a, b) => new Date(b.deletedAt || 0) - new Date(a.deletedAt || 0)
+                );
+                const totalBase = items.reduce((sum, item) => sum + baseOf(item), 0);
+                const totalGross = items.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+                const totalNet = items.reduce((sum, item) => sum + requestNet(item), 0);
+                const rows = items.map((item) => `
+                    <div class="weekly-item">
+                        <div><strong>@${item.username || '-'}</strong> · ${item.song || '-'} · ${rupiah(baseOf(item))}</div>
+                        <div class="weekly-item-meta">${String(item.status || '-').toUpperCase()} · dihapus ${item.deletedAt ? new Date(item.deletedAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) : '-'}</div>
+                    </div>
+                `).join('');
+                return `
+                    <div class="weekly-card">
+                        <h3>${formatWeekRange(week)}</h3>
+                        <div class="weekly-stats">
+                            <span><strong>${items.length}</strong> request</span>
+                            <span>Pokok <strong>${rupiah(totalBase)}</strong></span>
+                            <span>Dibayar <strong>${rupiah(totalGross)}</strong></span>
+                            <span>Masuk <strong>${rupiah(totalNet)}</strong></span>
+                        </div>
+                        <details>
+                            <summary>Lihat ${items.length} request</summary>
+                            <div class="weekly-items">${rows}</div>
+                        </details>
+                    </div>
+                `;
+            }).join('');
         }
 
         function markRequestDone(requestId) {

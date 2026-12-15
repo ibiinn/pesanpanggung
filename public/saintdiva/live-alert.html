@@ -203,6 +203,47 @@
             border-left: 3px solid var(--hot);
         }
 
+        /* Nominal sawer: blok harga yang menonjol di tengah kartu. */
+        .alert-amount {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            flex-wrap: nowrap;
+            gap: 10px;
+            margin: 0 0 12px;
+            padding: 8px 12px;
+            background: var(--acid);
+            border: 2px solid var(--ink);
+            border-radius: 2px;
+            box-shadow: 3px 3px 0 rgba(20, 17, 15, 0.85);
+        }
+
+        .alert-amount-label {
+            font-family: var(--mono);
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            white-space: nowrap;
+            flex-shrink: 0;
+            color: var(--ink);
+        }
+
+        .alert-amount-value {
+            font-family: var(--display);
+            font-size: clamp(1.4rem, 1rem + 1.6vw, 1.9rem);
+            font-weight: 800;
+            letter-spacing: 0.01em;
+            line-height: 1;
+            white-space: nowrap;
+            color: var(--ink);
+        }
+
+        .alert-card.is-test .alert-amount {
+            background: var(--paper-2);
+            box-shadow: 3px 3px 0 rgba(20, 17, 15, 0.3);
+        }
+
         .alert-footer {
             display: flex;
             justify-content: space-between;
@@ -352,6 +393,104 @@
             .alert-badge.sticker-mascot,
             .alert-card.visible .alert-badge.sticker-mascot { animation: none; }
         }
+
+        /* ===================== TIER NOMINAL SAWER =====================
+           Makin besar nominal, makin mewah kartu alert-nya.
+           tier-1: mulai Rp 50.000, tier-2: mulai Rp 100.000,
+           tier-3: mulai Rp 250.000. */
+        .alert-card.tier-1 {
+            background:
+                radial-gradient(120% 80% at 100% 0%, rgba(184, 115, 51, 0.32), transparent 60%),
+                var(--paper);
+            box-shadow: 0 0 0 3px #b87333, 0 0 20px rgba(184, 115, 51, 0.5), 9px 10px 0 rgba(20, 17, 15, 0.45);
+        }
+
+        .alert-card.tier-1 .alert-amount {
+            background: linear-gradient(100deg, #e8b878, #cd7f32, #f0c896, #b87333, #e8b878);
+            background-size: 220% 100%;
+            animation: tier-shine 2.4s linear infinite;
+            box-shadow: 4px 4px 0 rgba(20, 17, 15, 0.85), 0 0 14px rgba(184, 115, 51, 0.65);
+        }
+
+        .alert-card.tier-1 .alert-amount-value {
+            font-size: clamp(1.7rem, 1.1rem + 1.8vw, 2.3rem);
+        }
+
+        .alert-card.tier-2 {
+            border-color: #8a6d1f;
+            background:
+                radial-gradient(120% 80% at 100% 0%, rgba(212, 175, 55, 0.3), transparent 60%),
+                var(--paper);
+            box-shadow: 0 0 0 3px #d4af37, 0 0 24px rgba(212, 175, 55, 0.55), 9px 10px 0 rgba(20, 17, 15, 0.45);
+        }
+
+        .alert-card.tier-2 .alert-amount {
+            background: linear-gradient(100deg, #f8e08e, #d4af37, #fff3c4, #d4af37, #f8e08e);
+            background-size: 220% 100%;
+            animation: tier-shine 2.4s linear infinite;
+        }
+
+        .alert-card.tier-2 .alert-amount-value {
+            font-size: clamp(1.8rem, 1.1rem + 2.2vw, 2.6rem);
+        }
+
+        .alert-card.tier-2 .alert-amount-label::after {
+            content: " ✦";
+        }
+
+        .alert-card.tier-2 .sticker-spark {
+            font-size: 38px;
+        }
+
+        .alert-card.tier-3 {
+            border: 3px solid transparent;
+            background:
+                linear-gradient(var(--paper), var(--paper)) padding-box,
+                linear-gradient(120deg, #ff3d7f, #d4af37, #d9ff3f, #3ad4e4, #ff3d7f) border-box;
+            background-size: 100% 100%, 300% 300%;
+            animation: tier-border 4s linear infinite, tier-glow 1.6s ease-in-out infinite;
+        }
+
+        .alert-card.tier-3 .alert-amount {
+            background: linear-gradient(110deg, #ff3d7f, #d4af37, #d9ff3f, #3ad4e4, #ff3d7f);
+            background-size: 240% 100%;
+            animation: tier-shine 3s linear infinite;
+            box-shadow: 4px 4px 0 rgba(20, 17, 15, 0.85), 0 0 18px rgba(255, 61, 127, 0.5);
+        }
+
+        .alert-card.tier-3 .alert-amount-value {
+            font-size: clamp(1.9rem, 1.1rem + 2.6vw, 2.8rem);
+        }
+
+        .alert-card.tier-3 .alert-amount-label::after {
+            content: " 👑";
+        }
+
+        .alert-card.tier-3 .sticker-spark {
+            font-size: 44px;
+        }
+
+        @keyframes tier-shine {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 200% 50%; }
+        }
+
+        @keyframes tier-border {
+            0% { background-position: 0 0, 0% 50%; }
+            100% { background-position: 0 0, 300% 50%; }
+        }
+
+        @keyframes tier-glow {
+            0%, 100% { box-shadow: 0 0 0 3px rgba(255, 61, 127, 0.35), 0 0 26px rgba(217, 255, 63, 0.45), 12px 14px 0 rgba(20, 17, 15, 0.5); }
+            50% { box-shadow: 0 0 0 3px rgba(58, 212, 228, 0.45), 0 0 44px rgba(255, 61, 127, 0.65), 12px 14px 0 rgba(20, 17, 15, 0.5); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .alert-card.tier-1 .alert-amount,
+            .alert-card.tier-2 .alert-amount,
+            .alert-card.tier-3,
+            .alert-card.tier-3 .alert-amount { animation: none; }
+        }
     </style>
 </head>
 <body>
@@ -390,6 +529,10 @@
             </div>
             <p class="alert-text" id="alert-title">Judul Lagu</p>
             <p class="alert-note-text" id="alert-note">Catatan</p>
+            <div class="alert-amount" id="alert-amount">
+                <span class="alert-amount-label">Sawer</span>
+                <strong class="alert-amount-value" id="alert-amount-value">Rp 0</strong>
+            </div>
             <div class="alert-footer">
                 <span class="alert-time" id="alert-time">Sekarang</span>
                 <a href="/saintdiva/request" class="alert-button">Buat Request</a>
@@ -412,6 +555,8 @@
         const alertNote = document.getElementById('alert-note');
         const alertTime = document.getElementById('alert-time');
         const alertTag = document.getElementById('alert-tag');
+        const alertAmount = document.getElementById('alert-amount');
+        const alertAmountValue = document.getElementById('alert-amount-value');
         const socket = io();
 
         let lastRequestId = null;
@@ -425,13 +570,34 @@
             console.log('Custom sound loaded from localStorage');
         }
 
-        function showAlert(user, songTitle, note, time, tag = 'TERBAYAR') {
+        function formatRupiah(value) {
+            const rupiah = Number(value);
+            if (!Number.isFinite(rupiah) || rupiah <= 0) return '';
+            return 'Rp ' + Math.round(rupiah).toLocaleString('id-ID');
+        }
+
+        function amountTier(amount) {
+            const value = Number(amount);
+            if (!Number.isFinite(value)) return 0;
+            if (value >= 250000) return 3;
+            if (value >= 100000) return 2;
+            if (value >= 50000) return 1;
+            return 0;
+        }
+
+        function showAlert(user, songTitle, note, time, tag = 'TERBAYAR', amount = 0) {
             alertUser.textContent = `@${user}`;
             alertTitle.textContent = songTitle;
             alertTag.textContent = tag;
             alertCard.classList.toggle('is-test', tag === 'TES');
             alertNote.textContent = note || '(Tidak ada catatan)';
             alertNote.style.display = note ? 'block' : 'block';
+            const amountStr = formatRupiah(amount);
+            alertAmount.style.display = amountStr ? 'flex' : 'none';
+            alertAmountValue.textContent = amountStr;
+            alertCard.classList.remove('tier-1', 'tier-2', 'tier-3');
+            const tier = amountTier(amount);
+            if (tier > 0) alertCard.classList.add('tier-' + tier);
             alertTime.textContent = time || 'Baru saja';
             alertCard.classList.add('visible');
 
@@ -509,16 +675,24 @@
         // memunculkan alert di semua halaman alert yang terhubung.
         const testAlertButton = document.getElementById('test-alert-btn');
 
+        // Tiap klik berganti nominal supaya tiap tier sawer bisa dicek.
+        const TEST_AMOUNTS = [15000, 50000, 100000, 250000];
+        const previewAmount = Number(new URLSearchParams(location.search).get('nominal')) || 0;
+        let testAmountIndex = 0;
+
         testAlertButton.addEventListener('click', () => {
             if (!socket.connected) {
                 setTestAlertReady(false);
                 return;
             }
-            socket.emit('test_alert');
+            socket.emit('test_alert', {
+                amount: previewAmount || TEST_AMOUNTS[testAmountIndex]
+            });
+            testAmountIndex = (testAmountIndex + 1) % TEST_AMOUNTS.length;
         });
 
         socket.on('test_alert', (data) => {
-            showAlert(data.username || 'Tes Alert', data.song || 'Contoh Judul Lagu', data.note, data.time, 'TES');
+            showAlert(data.username || 'Tes Alert', data.song || 'Contoh Judul Lagu', data.note, data.time, 'TES', data.amount || 15000);
         });
 
         // Alert request dari server: otomatis saat lunas, atau diputar ulang
@@ -545,7 +719,7 @@
                     })
                     : 'Sekarang');
 
-            showAlert(data.username, data.song, data.note, timeStr, isReplay ? 'REPLAY' : 'TERBAYAR');
+            showAlert(data.username, data.song, data.note, timeStr, isReplay ? 'REPLAY' : 'TERBAYAR', data.baseAmount || data.amount);
         });
 
         // Request notification permission on load
@@ -613,7 +787,7 @@
                         minute: '2-digit',
                         timeZone: 'Asia/Jakarta'
                     });
-                    showAlert(latestRequest.username, latestRequest.song, latestRequest.note, timeStr);
+                    showAlert(latestRequest.username, latestRequest.song, latestRequest.note, timeStr, 'TERBAYAR', latestRequest.baseAmount || latestRequest.amount);
                 }
             }
         });
@@ -634,7 +808,7 @@
                         minute: '2-digit',
                         timeZone: 'Asia/Jakarta'
                     });
-                    showAlert(latestRequest.username, latestRequest.song, latestRequest.note, timeStr);
+                    showAlert(latestRequest.username, latestRequest.song, latestRequest.note, timeStr, 'TERBAYAR', latestRequest.baseAmount || latestRequest.amount);
                 }
             }
         });

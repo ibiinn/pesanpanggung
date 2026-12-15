@@ -333,6 +333,21 @@
             color: #4d6b5c;
         }
 
+        /* Nominal sawer di kartu request: pil hijau dengan angka besar. */
+        .bubble-amount {
+            display: inline-block;
+            white-space: nowrap;
+            margin-top: 0.45em;
+            padding: 0.18em 0.7em;
+            border-radius: 999px;
+            background: #06c755;
+            color: #fff;
+            font-weight: 800;
+            font-size: 0.9em;
+            letter-spacing: 0.01em;
+            box-shadow: 0 4px 10px rgba(6, 199, 85, 0.28);
+        }
+
         .msg-row.is-request .avatar {
             background: var(--line) !important;
             color: #fff;
@@ -350,6 +365,81 @@
         }
 
         .msg-row.is-test-request .bubble-title { color: #5b6773; }
+
+        .msg-row.is-test-request .bubble-amount {
+            background: #b9c3cb;
+            color: #fff;
+            box-shadow: none;
+        }
+
+        /* Tier sawer: makin besar nominal, makin mewah kartu request-nya.
+           tier-1: mulai Rp 50.000, tier-2: mulai Rp 100.000,
+           tier-3: mulai Rp 250.000. */
+        .msg-row.is-request.tier-1 .bubble-line {
+            border-color: #cd7f32;
+            box-shadow: 0 0 22px rgba(184, 115, 51, 0.4), 0 8px 18px rgba(6, 199, 85, 0.16);
+        }
+
+        .msg-row.is-request.tier-1 .bubble-amount {
+            background: linear-gradient(100deg, #e8b878, #cd7f32, #f0c896, #b87333, #e8b878);
+            background-size: 220% 100%;
+            animation: tier-shine 2.4s linear infinite;
+            color: #2a1608;
+            font-size: 1rem;
+        }
+
+        .msg-row.is-request.tier-2 .bubble-line {
+            border-color: #d4af37;
+            box-shadow: 0 0 26px rgba(212, 175, 55, 0.45), 0 8px 18px rgba(6, 199, 85, 0.16);
+        }
+
+        .msg-row.is-request.tier-2 .bubble-amount {
+            background: linear-gradient(100deg, #f8e08e, #d4af37, #fff3c4, #d4af37, #f8e08e);
+            background-size: 220% 100%;
+            animation: tier-shine 2.4s linear infinite;
+            color: #2f2405;
+            font-size: 1.08rem;
+        }
+
+        .msg-row.is-request.tier-2 .bubble-amount::after { content: " ✦"; }
+
+        .msg-row.is-request.tier-3 .bubble-line {
+            border: 2px solid transparent;
+            background:
+                linear-gradient(160deg, #f3fff9, #d7f5e3) padding-box,
+                linear-gradient(120deg, #ff3d7f, #d4af37, #06c755, #3ad4e4, #ff3d7f) border-box;
+            background-size: 100% 100%, 300% 300%;
+            animation: tier-border 4s linear infinite;
+            box-shadow: 0 0 30px rgba(255, 61, 127, 0.4), 0 8px 18px rgba(6, 199, 85, 0.2);
+        }
+
+        .msg-row.is-request.tier-3 .bubble-line::after { background: #d7f5e3; }
+
+        .msg-row.is-request.tier-3 .bubble-amount {
+            background: linear-gradient(110deg, #ff3d7f, #d4af37, #06c755, #3ad4e4, #ff3d7f);
+            background-size: 240% 100%;
+            animation: tier-shine 3s linear infinite;
+            font-size: 1.2rem;
+        }
+
+        .msg-row.is-request.tier-3 .bubble-amount::after { content: " 👑"; }
+
+        @keyframes tier-shine {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 200% 50%; }
+        }
+
+        @keyframes tier-border {
+            0% { background-position: 0 0, 0% 50%; }
+            100% { background-position: 0 0, 300% 50%; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .msg-row.is-request.tier-1 .bubble-amount,
+            .msg-row.is-request.tier-2 .bubble-amount,
+            .msg-row.is-request.tier-3 .bubble-line,
+            .msg-row.is-request.tier-3 .bubble-amount { animation: none; }
+        }
 
         .msg-row.is-test-request .avatar {
             background: #b9c3cb !important;
@@ -542,6 +632,7 @@
                 type: 'request',
                 song: 'Lagu Favorit',
                 note: 'Contoh tampilan kartu request — tidak masuk ke wall.',
+                amount: Number(new URLSearchParams(location.search).get('nominal')) || 15000,
                 time: '00:00'
             }
             : null;
@@ -578,6 +669,21 @@
                 '"': '&quot;',
                 "'": '&#39;'
             }[char]));
+        }
+
+        function formatRupiah(value) {
+            const rupiah = Number(value);
+            if (!Number.isFinite(rupiah) || rupiah <= 0) return '';
+            return 'Rp ' + Math.round(rupiah).toLocaleString('id-ID');
+        }
+
+        function amountTier(amount) {
+            const value = Number(amount);
+            if (!Number.isFinite(value)) return 0;
+            if (value >= 250000) return 3;
+            if (value >= 100000) return 2;
+            if (value >= 50000) return 1;
+            return 0;
         }
 
         // Stiker maskot hijau: hanya ditempel di bubble Request Lagu.
@@ -642,6 +748,11 @@
                     + (msg.type === 'request' ? ' is-request' : '')
                     + (msg.type === 'test' ? ' is-request is-test-request' : '');
 
+                if (msg.type === 'request') {
+                    const tier = amountTier(msg.amount);
+                    if (tier > 0) row.classList.add('tier-' + tier);
+                }
+
                 if (isNewMessageArrived && i === ordered.length - 1) {
                     row.style.animation = 'line-in 0.28s cubic-bezier(0.22, 1, 0.36, 1)';
                 }
@@ -666,11 +777,13 @@
                     bubble.innerHTML = `<span class="bubble-tag">🎵 Request lagu</span>
                         <span class="msg-sticker">${REQUEST_STICKER}</span>
                         <span class="bubble-title">${escapeHtml(msg.song || msg.text)}</span>
+                        ${formatRupiah(msg.amount) ? `<span class="bubble-amount">Sawer ${formatRupiah(msg.amount)}</span>` : ''}
                         ${msg.note ? `<span class="bubble-note">${escapeHtml(msg.note)}</span>` : ''}`;
                 } else if (msg.type === 'test') {
                     bubble.innerHTML = `<span class="bubble-tag is-test">Tes alert</span>
                         <span class="msg-sticker">${REQUEST_STICKER}</span>
                         <span class="bubble-title">${escapeHtml(msg.song || msg.text)}</span>
+                        ${formatRupiah(msg.amount) ? `<span class="bubble-amount">Sawer ${formatRupiah(msg.amount)}</span>` : ''}
                         ${msg.note ? `<span class="bubble-note">${escapeHtml(msg.note)}</span>` : ''}`;
                 } else {
                     bubble.innerHTML = `${msg.emoji ? `<span class="bubble-emoji">${escapeHtml(msg.emoji)}</span>` : ''}${escapeHtml(msg.text)}`;

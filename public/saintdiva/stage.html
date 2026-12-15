@@ -358,6 +358,40 @@
             overflow-wrap: break-word;
         }
 
+        /* Nominal sawer di kartu request, ditampilkan besar di atas catatan. */
+        .msg-request-amount {
+            display: inline-flex;
+            align-items: baseline;
+            flex-wrap: nowrap;
+            white-space: nowrap;
+            gap: 0.5rem;
+            margin-top: 0.6rem;
+            padding: 0.26rem 0.7rem;
+            border-radius: 0.3rem;
+            background: #f3e3a8;
+            border: 1.5px solid #d4af37;
+            color: #14110f;
+            font-family: var(--mono);
+            letter-spacing: 0.04em;
+            box-shadow: 0 4px 12px -4px rgba(212, 175, 55, 0.8);
+        }
+
+        .msg-request-amount span {
+            font-size: clamp(0.7rem, 0.66rem + 0.15vw, 0.8rem);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.14em;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .msg-request-amount strong {
+            font-size: clamp(1rem, 0.9rem + 0.4vw, 1.3rem);
+            font-weight: 800;
+            line-height: 1.1;
+            white-space: nowrap;
+        }
+
         /* Tes alert tetap netral, tidak menyamar sebagai request berbayar. */
         .msg-card.msg-test .msg-bubble {
             background: rgba(32, 44, 51, 0.94);
@@ -375,6 +409,94 @@
         .msg-card.msg-test .msg-request-note {
             border-top-color: rgba(148, 163, 184, 0.25);
             color: rgba(233, 237, 239, 0.66);
+        }
+
+        .msg-card.msg-test .msg-request-amount {
+            background: rgba(148, 163, 184, 0.18);
+            border: 1.5px dashed rgba(148, 163, 184, 0.55);
+            color: var(--text);
+            box-shadow: none;
+        }
+
+        /* Tier sawer: makin besar nominal, makin mewah kartu request-nya.
+           tier-1: mulai Rp 50.000, tier-2: mulai Rp 100.000,
+           tier-3: mulai Rp 250.000. */
+        .msg-card.msg-request.tier-1 .msg-bubble {
+            border-color: #cd7f32;
+            box-shadow: 0 0 0 1px rgba(205, 127, 50, 0.5), 0 14px 30px -14px rgba(184, 115, 51, 0.75);
+        }
+
+        .msg-card.msg-request.tier-1 .msg-request-amount {
+            background: linear-gradient(100deg, #e8b878, #cd7f32, #f0c896, #b87333, #e8b878);
+            background-size: 220% 100%;
+            animation: tier-shine 2.4s linear infinite;
+            border-color: #b87333;
+            box-shadow: 0 4px 14px -4px rgba(184, 115, 51, 0.9);
+        }
+
+        .msg-card.msg-request.tier-1 .msg-request-amount strong {
+            font-size: clamp(1.1rem, 1rem + 0.5vw, 1.45rem);
+        }
+
+        .msg-card.msg-request.tier-2 .msg-bubble {
+            border-color: #f3e3a8;
+            box-shadow: 0 0 0 1px rgba(243, 227, 168, 0.5), 0 0 26px rgba(212, 175, 55, 0.55), 0 14px 30px -14px rgba(212, 175, 55, 0.8);
+        }
+
+        .msg-card.msg-request.tier-2 .msg-request-amount {
+            background: linear-gradient(100deg, #f8e08e, #d4af37, #fff3c4, #d4af37, #f8e08e);
+            background-size: 220% 100%;
+            animation: tier-shine 2.4s linear infinite;
+            border-color: #fff3c4;
+        }
+
+        .msg-card.msg-request.tier-2 .msg-request-amount strong {
+            font-size: clamp(1.2rem, 1.05rem + 0.7vw, 1.65rem);
+        }
+
+        .msg-card.msg-request.tier-2 .msg-request-amount span::after {
+            content: " ✦";
+        }
+
+        .msg-card.msg-request.tier-3 .msg-bubble {
+            border: 2px solid transparent;
+            background:
+                linear-gradient(160deg, rgba(48, 38, 12, 0.98), rgba(12, 10, 5, 0.99)) padding-box,
+                linear-gradient(120deg, #ff3d7f, #d4af37, #d9ff3f, #3ad4e4, #ff3d7f) border-box;
+            background-size: 100% 100%, 300% 300%;
+            animation: tier-border 4s linear infinite;
+            box-shadow: 0 0 28px rgba(255, 61, 127, 0.45), 0 14px 30px -14px rgba(212, 175, 55, 0.8);
+        }
+
+        .msg-card.msg-request.tier-3 .msg-request-amount {
+            background: linear-gradient(110deg, #ff3d7f, #d4af37, #d9ff3f, #3ad4e4, #ff3d7f);
+            background-size: 240% 100%;
+            animation: tier-shine 3s linear infinite;
+        }
+
+        .msg-card.msg-request.tier-3 .msg-request-amount strong {
+            font-size: clamp(1.3rem, 1.1rem + 0.9vw, 1.9rem);
+        }
+
+        .msg-card.msg-request.tier-3 .msg-request-amount span::after {
+            content: " 👑";
+        }
+
+        @keyframes tier-shine {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 200% 50%; }
+        }
+
+        @keyframes tier-border {
+            0% { background-position: 0 0, 0% 50%; }
+            100% { background-position: 0 0, 300% 50%; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .msg-card.msg-request.tier-1 .msg-request-amount,
+            .msg-card.msg-request.tier-2 .msg-request-amount,
+            .msg-card.msg-request.tier-3 .msg-bubble,
+            .msg-card.msg-request.tier-3 .msg-request-amount { animation: none; }
         }
 
         @keyframes request-in {
@@ -890,6 +1012,7 @@
                 type: 'request',
                 song: 'Lagu Favorit',
                 note: 'Contoh tampilan kartu request — tidak masuk ke wall.',
+                amount: Number(new URLSearchParams(location.search).get('nominal')) || 15000,
                 time: '00:00'
             }
             : null;
@@ -932,6 +1055,21 @@
                 '"': '&quot;',
                 "'": '&#39;'
             }[char]));
+        }
+
+        function formatRupiah(value) {
+            const rupiah = Number(value);
+            if (!Number.isFinite(rupiah) || rupiah <= 0) return '';
+            return 'Rp ' + Math.round(rupiah).toLocaleString('id-ID');
+        }
+
+        function amountTier(amount) {
+            const value = Number(amount);
+            if (!Number.isFinite(value)) return 0;
+            if (value >= 250000) return 3;
+            if (value >= 100000) return 2;
+            if (value >= 50000) return 1;
+            return 0;
         }
 
         // Stiker maskot emas: hanya ditempel di kartu Request Lagu.
@@ -1028,6 +1166,8 @@
 
                 if (msg.type === 'request') {
                     div.classList.add('msg-request');
+                    const tier = amountTier(msg.amount);
+                    if (tier > 0) div.classList.add('tier-' + tier);
                 } else if (msg.type === 'test') {
                     div.classList.add('msg-test');
                 }
@@ -1075,6 +1215,7 @@
                             ${(msg.type === 'request' || msg.type === 'test') ? `<span class="msg-sticker">${REQUEST_STICKER}</span>` : ''}
                             ${(msg.type === 'request' || msg.type === 'test')
                                 ? `<div class="msg-request-title">${escapeHtml(msg.song || msg.text)}</div>
+                                   ${formatRupiah(msg.amount) ? `<div class="msg-request-amount"><span>Sawer</span><strong>${formatRupiah(msg.amount)}</strong></div>` : ''}
                                    ${msg.note ? `<div class="msg-request-note">${escapeHtml(msg.note)}</div>` : ''}`
                                 : `<div class="msg-text">${msg.emoji ? `<span class="msg-emoji">${escapeHtml(msg.emoji)}</span>` : ''}${escapeHtml(msg.text)}</div>`}
                             <div class="msg-footer">

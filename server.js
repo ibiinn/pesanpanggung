@@ -295,7 +295,9 @@ const songRequests = [];
 // jadi daftar request ditulis ke data/song-requests.json.
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const SONG_REQUESTS_FILE = path.join(DATA_DIR, 'song-requests.json');
+const SONG_REQUEST_ARCHIVE_FILE = path.join(DATA_DIR, 'song-request-archive.json');
 const persistenceEnabled = process.env.NODE_ENV !== 'test';
+const requestArchive = [];
 
 function loadSongRequests() {
   if (!persistenceEnabled) return;
@@ -333,7 +335,53 @@ function saveSongRequests() {
   }
 }
 
+function loadRequestArchive() {
+  if (!persistenceEnabled) return;
+
+  try {
+    const parsed = JSON.parse(fs.readFileSync(SONG_REQUEST_ARCHIVE_FILE, 'utf8'));
+    if (!Array.isArray(parsed)) return;
+
+    parsed.forEach((item) => {
+      if (!item || typeof item !== 'object' || typeof item.id !== 'string') return;
+      requestArchive.push(item);
+    });
+
+    console.log('Riwayat request mingguan dimuat:', requestArchive.length);
+  } catch (err) {
+    if (err.code !== 'ENOENT') {
+      console.error('Gagal membaca riwayat request mingguan:', err.message);
+    }
+  }
+}
+
+function saveRequestArchive() {
+  if (!persistenceEnabled) return;
+
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    const tempFile = `${SONG_REQUEST_ARCHIVE_FILE}.tmp`;
+    fs.writeFileSync(tempFile, JSON.stringify(requestArchive, null, 2));
+    fs.renameSync(tempFile, SONG_REQUEST_ARCHIVE_FILE);
+  } catch (err) {
+    console.error('Gagal menyimpan riwayat request mingguan:', err.message);
+  }
+}
+
+// Kunci minggu (tanggal Senin, zona WIB) untuk mengelompokkan request yang
+// dihapus admin di riwayat mingguan.
+function requestWeekKey(value) {
+  const date = value ? new Date(value) : new Date();
+  const time = Number.isNaN(date.getTime()) ? Date.now() : date.getTime();
+  const local = new Date(time + 7 * 60 * 60 * 1000);
+  const day = local.getUTCDay();
+  const diff = (day + 6) % 7;
+  const monday = new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) - diff * 86400000);
+  return monday.toISOString().slice(0, 10);
+}
+
 loadSongRequests();
+loadRequestArchive();
 
 // Fee dan net dari Kasera Pay dipakai kalau tersedia, karena tarif akun bisa
 // berbeda dari tarif default. Angka lokal hanya cadangan.
@@ -364,6 +412,7 @@ function requestAlertPayload(requestItem, replay = false) {
     song: escapeRequestText(requestItem.song),
     note: escapeRequestText(requestItem.note),
     amount: requestItem.amount,
+    baseAmount: Number(requestItem.baseAmount) || Number(requestItem.amount) || 0,
     paidAt: requestItem.paidAt || null,
     startedAt: requestItem.startedAt || null,
     replay,
@@ -389,6 +438,7 @@ function addSongRequestMessage(requestItem) {
     stage,
     song: safeSong,
     note: safeNote,
+    amount: Number(requestItem.baseAmount) || Number(requestItem.amount) || 0,
     time: new Date().toLocaleTimeString('id-ID', {
       hour: '2-digit',
       minute: '2-digit',
@@ -424,8 +474,9 @@ function setRequestStarted(requestId, started) {
 
 // Pesan percobaan dari tombol "Tes alert": masuk wall, tapi ditandai TES
 // supaya tidak dikira request sungguhan.
-function addTestAlertMessage(stageSlug) {
+function addTestAlertMessage(stageSlug, amountValue) {
   const stage = normalizeStage(stageSlug);
+  const amount = Math.max(15000, Math.round(Number(amountValue) || 0)) || 15000;
   const time = new Date().toLocaleTimeString('id-ID', {
     hour: '2-digit',
     minute: '2-digit',
@@ -439,6 +490,7 @@ function addTestAlertMessage(stageSlug) {
     stage,
     song: 'Contoh Judul Lagu',
     note: 'Pesan percobaan dari tombol Tes alert.',
+    amount,
     time
   });
 
@@ -449,7 +501,8 @@ function addTestAlertMessage(stageSlug) {
     username: 'Tes Alert',
     song: 'Contoh Judul Lagu',
     note: 'Pesan percobaan dari tombol Tes alert.',
-    time
+    time,
+    amount
   });
 }
 
@@ -878,12 +931,12 @@ io.on('connection', (socket) => {
   });
 
   let lastTestAlertAt = 0;
-  socket.on('test_alert', () => {
+  socket.on('test_alert', (data) => {
     // Batasi supaya tombol tes tidak bisa dipakai spam oleh satu koneksi.
     if (Date.now() - lastTestAlertAt < 10000) return;
     lastTestAlertAt = Date.now();
     console.log('[Tes alert] diterima dari', socket.handshake.address);
-    addTestAlertMessage(socket.stage);
+    addTestAlertMessage(socket.stage, data && data.amount);
   });
 
   socket.on('admin_login', (data) => {
@@ -898,7 +951,8 @@ io.on('connection', (socket) => {
         messages: messageHistory,
         users: Array.from(socketToUser.values()),
         banned_users: Array.from(bannedUsers),
-        song_requests: songRequests
+        song_requests: songRequests,
+        request_archive: requestArchive
       });
     } else {
       socket.emit('admin_login_failed');
@@ -1017,7 +1071,8 @@ io.on('connection', (socket) => {
       messages: messageHistory,
       users: users,
       banned_users: Array.from(bannedUsers),
-      song_requests: songRequests
+      song_requests: songRequests,
+      request_archive: requestArchive
     });
   });
 
@@ -1086,6 +1141,73 @@ io.on('connection', (socket) => {
   // Admin memutar ulang alert live-alert untuk request yang sudah dibayar
   // (termasuk yang sudah diproses). Hanya alert yang dikirim ulang, pesan wall
   // dan status request tidak berubah.
+  // Admin menghapus request dari daftar aktif. Datanya tidak dibuang:
+  // disimpan ke arsip mingguan supaya rekap tetap bisa dilihat.
+  socket.on('admin_delete_song_request', (data) => {
+    if (!socket.adminAuthenticated) {
+      return socket.emit('admin_forbidden');
+    }
+
+    const requestId = (data.id || '').trim();
+    const index = songRequests.findIndex(item => item.id === requestId);
+    if (index === -1) {
+      return socket.emit('admin_delete_result', { ok: false, id: requestId });
+    }
+
+    const [requestItem] = songRequests.splice(index, 1);
+    const deletedAt = new Date().toISOString();
+    requestArchive.push({
+      ...requestItem,
+      deletedAt,
+      weekKey: requestWeekKey(deletedAt)
+    });
+    saveSongRequests();
+    saveRequestArchive();
+
+    socket.emit('admin_delete_result', { ok: true, id: requestId, weekKey: requestWeekKey(deletedAt) });
+    socket.emit('admin_data', {
+      messages: messageHistory,
+      users: Array.from(socketToUser.values()),
+      banned_users: Array.from(bannedUsers),
+      song_requests: songRequests,
+      request_archive: requestArchive
+    });
+    io.emit('admin_request_update', { song_requests: songRequests, request_archive: requestArchive });
+    console.log(`Request lagu ${requestId} dihapus admin (masuk riwayat mingguan)`);
+  });
+
+  // Admin menghapus semua request aktif sekaligus. Semuanya arsipkan ke
+  // riwayat mingguan supaya rekap tidak hilang.
+  socket.on('admin_delete_all_song_requests', () => {
+    if (!socket.adminAuthenticated) {
+      return socket.emit('admin_forbidden');
+    }
+
+    if (songRequests.length === 0) {
+      return socket.emit('admin_delete_all_result', { ok: true, count: 0 });
+    }
+
+    const deletedAt = new Date().toISOString();
+    const weekKey = requestWeekKey(deletedAt);
+    const removed = songRequests.splice(0, songRequests.length);
+    removed.forEach((requestItem) => {
+      requestArchive.push({ ...requestItem, deletedAt, weekKey });
+    });
+    saveSongRequests();
+    saveRequestArchive();
+
+    socket.emit('admin_delete_all_result', { ok: true, count: removed.length });
+    socket.emit('admin_data', {
+      messages: messageHistory,
+      users: Array.from(socketToUser.values()),
+      banned_users: Array.from(bannedUsers),
+      song_requests: songRequests,
+      request_archive: requestArchive
+    });
+    io.emit('admin_request_update', { song_requests: songRequests, request_archive: requestArchive });
+    console.log(`Admin menghapus semua request lagu (${removed.length} masuk riwayat mingguan)`);
+  });
+
   socket.on('admin_replay_request_alert', (data) => {
     if (!socket.adminAuthenticated) {
       return socket.emit('admin_forbidden');
@@ -1228,6 +1350,7 @@ module.exports = {
   http,
   io,
   songRequests,
+  requestArchive,
   getMessageHistory: () => messageHistory,
   addTestAlertMessage,
   setRequestStarted,
